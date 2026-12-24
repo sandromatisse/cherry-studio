@@ -37,7 +37,9 @@ Come si garantisce:
 - [x] Fork di Cherry Studio (Windows) e Cherry Studio App (Android), workflow dell'originale spenti.
 - [x] Identità separata: nome, appId, id installer Windows, aggiornamenti dalle Release del fork.
 - [x] Build automatica dell'installer Windows (`matisse-windows.yml`): prima release `v2.2.11001`, aggiornamenti automatici da `latest.yml` verificati.
-- [ ] Build automatica dell'APK Android firmato con chiave nostra, aggiornamenti OTA di Expo spenti.
+- [x] Build automatica dell'APK Android firmato con chiave nostra, aggiornamenti OTA di Expo spenti: prima release `v0.7.3-matisse.5`.
+      Note di build: Gradle a 8 GB (con 2 GB D8 va in OutOfMemory), R8 spento, solo arm64-v8a, cache ccache per il C++.
+- [ ] Build rapide per le modifiche solo JavaScript: riusare l'APK nativo e sostituire solo il bundle JS (pochi minuti).
 
 ### Fase 1 – Chat sincronizzata (priorità)
 - [ ] Provider gratuiti pronti all'uso: NVIDIA, Groq, OpenRouter (Gemini, Anthropic, OpenAI ci sono già).
