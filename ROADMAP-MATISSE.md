@@ -49,6 +49,20 @@ Come si garantisce:
       installi, accedi e trovi tutto.
 - [ ] Interfaccia in italiano verificata (le traduzioni esistono già in entrambe le app).
 
+#### Accesso Google (progetto creato il 24/12/2026)
+- Progetto Google Cloud `matisse-studio` (proprietario colangelosandro@gmail.com), API Google Drive abilitata.
+- Permessi richiesti: `drive.appdata` (cartella nascosta dell'app su Drive), `openid`, `email`, `profile`. Tutti non sensibili.
+- Client OAuth (gli ID non sono segreti):
+  - Android: `41783515072-cvrvmklqmqjabt6b4c8o0oper984bkhs.apps.googleusercontent.com`
+    (pacchetto `com.matisse.studio`, SHA-1 `8F:F9:34:FD:6E:59:07:67:AC:B9:30:08:DF:A6:8E:3C:60:20:D8:DB`).
+  - Windows (Applicazione desktop): `41783515072-uotfc43gj8l8a6i5ldbmkud4gltpa35c.apps.googleusercontent.com`.
+    Il client secret non è nel repository: quando serve se ne genera uno nuovo dalla console e va
+    nel secret GitHub `GOOGLE_CLIENT_SECRET_WINDOWS`.
+- Stato: **Test**, con un solo utente di prova. In Test Google fa rifare l'accesso ogni 7 giorni.
+  Per pubblicare serve completare il Branding: home page e pagina privacy pubbliche (su gruppouno.it).
+- OneDrive: un account Microsoft personale non può più registrare app senza un tenant Entra
+  (account Azure gratuito, con verifica tramite carta). Rimandato.
+
 ### Fase 2 – Work su Windows con modelli gratuiti
 - Scoperta (dic 2026): oltre al motore Claude Code, Cherry Studio 2.2.11 ha il motore agenti **Pi Durable**, che usa
   i provider configurati in Cherry con i protocolli OpenAI (completions/responses), Anthropic e Google, e gestisce
