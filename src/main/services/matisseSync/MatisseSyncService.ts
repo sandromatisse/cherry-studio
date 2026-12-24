@@ -1,0 +1,206 @@
+import { readFile, rename, writeFile } from 'node:fs/promises'
+
+import { net, safeStorage } from 'electron'
+
+import { application } from '@application'
+import { loggerService } from '@logger'
+import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import type { MatisseSyncStatus } from '@shared/ipc/schemas/matisseSync'
+
+import { DriveAppDataClient, runSync, type SyncRecord, type SyncReport } from './core'
+import { DesktopSyncStore } from './desktopSyncStore'
+import { GoogleAuth, SignInRequiredError } from './googleAuth'
+
+const logger = loggerService.withContext('MatisseSyncService')
+const PERIODIC_MS = 5 * 60 * 1000
+const FIRST_SYNC_DELAY_MS = 15 * 1000
+
+interface PersistedState {
+  version: 1
+  records: Record<string, SyncRecord>
+  email: string | null
+  name: string | null
+  /** Refresh token encrypted with the OS keychain (safeStorage), base64. */
+  refreshToken: string | null
+  lastSyncAt: number | null
+  lastReport: SyncReport | null
+}
+
+const EMPTY: PersistedState = {
+  version: 1,
+  records: {},
+  email: null,
+  name: null,
+  refreshToken: null,
+  lastSyncAt: null,
+  lastReport: null
+}
+
+/** Matisse Studio: Google sign-in and conversation sync with the phone through Google Drive. */
+@Injectable('MatisseSyncService')
+@ServicePhase(Phase.WhenReady)
+export class MatisseSyncService extends BaseService {
+  private readonly auth = new GoogleAuth(import.meta.env.MAIN_VITE_GOOGLE_CLIENT_SECRET ?? '')
+  private persisted: PersistedState = { ...EMPTY }
+  private accessToken: { value: string; expiresAt: number } | null = null
+  private running: Promise<void> | null = null
+  private abort: AbortController | null = null
+  private signInAbort: AbortController | null = null
+  private status: MatisseSyncStatus = {
+    available: false,
+    signedIn: false,
+    email: null,
+    name: null,
+    syncing: false,
+    lastSyncAt: null,
+    lastReport: null,
+    lastError: null
+  }
+
+  private get stateFile(): string {
+    return application.getPath('app.userdata.data', 'matisse-sync.json')
+  }
+
+  protected async onInit(): Promise<void> {
+    try {
+      this.persisted = { ...EMPTY, ...(JSON.parse(await readFile(this.stateFile, 'utf8')) as PersistedState) }
+    } catch {
+      this.persisted = { ...EMPTY }
+    }
+    this.status = {
+      ...this.status,
+      available: this.auth.available,
+      signedIn: this.persisted.refreshToken !== null,
+      email: this.persisted.email,
+      name: this.persisted.name,
+      lastSyncAt: this.persisted.lastSyncAt,
+      lastReport: this.persisted.lastReport
+    }
+    this.registerInterval(() => this.syncInBackground(), PERIODIC_MS)
+    const first = setTimeout(() => this.syncInBackground(), FIRST_SYNC_DELAY_MS)
+    this.registerDisposable(() => clearTimeout(first))
+  }
+
+  protected async onStop(): Promise<void> {
+    this.signInAbort?.abort()
+    this.abort?.abort()
+    await this.running?.catch(() => undefined)
+  }
+
+  getStatus(): MatisseSyncStatus {
+    return this.status
+  }
+
+  private emit(patch: Partial<MatisseSyncStatus>): void {
+    this.status = { ...this.status, ...patch }
+    application.get('IpcApiService').broadcast('matisse_sync.status_changed', this.status)
+  }
+
+  private async save(): Promise<void> {
+    const temporary = `${this.stateFile}.tmp`
+    await writeFile(temporary, JSON.stringify(this.persisted), 'utf8')
+    await rename(temporary, this.stateFile)
+  }
+
+  async signIn(): Promise<boolean> {
+    if (!this.auth.available) throw new Error('This build has no Google client secret')
+    if (!safeStorage.isEncryptionAvailable()) throw new Error('The system keychain is not available')
+    this.signInAbort?.abort()
+    const abort = new AbortController()
+    this.signInAbort = abort
+    const tokens = await this.auth.signIn(abort.signal)
+    if (!tokens) return false
+    if (this.persisted.email && this.persisted.email !== tokens.email) this.persisted.records = {}
+    this.persisted.email = tokens.email
+    this.persisted.name = tokens.name
+    this.persisted.refreshToken = safeStorage.encryptString(tokens.refreshToken).toString('base64')
+    this.accessToken = { value: tokens.accessToken, expiresAt: tokens.expiresAt }
+    await this.save()
+    this.emit({ signedIn: true, email: tokens.email, name: tokens.name, lastError: null })
+    this.syncInBackground()
+    return true
+  }
+
+  async signOut(): Promise<void> {
+    this.abort?.abort()
+    await this.running?.catch(() => undefined)
+    const refreshToken = this.decryptRefreshToken()
+    if (refreshToken) await this.auth.revoke(refreshToken)
+    this.persisted = { ...EMPTY }
+    this.accessToken = null
+    await this.save()
+    this.emit({ signedIn: false, email: null, name: null, lastSyncAt: null, lastReport: null, lastError: null })
+  }
+
+  private decryptRefreshToken(): string | null {
+    if (!this.persisted.refreshToken) return null
+    try {
+      return safeStorage.decryptString(Buffer.from(this.persisted.refreshToken, 'base64'))
+    } catch {
+      return null
+    }
+  }
+
+  private async getAccessToken(forceRefresh: boolean): Promise<string> {
+    if (!forceRefresh && this.accessToken && this.accessToken.expiresAt > Date.now()) return this.accessToken.value
+    const refreshToken = this.decryptRefreshToken()
+    if (!refreshToken) throw new SignInRequiredError()
+    const fresh = await this.auth.refresh(refreshToken)
+    this.accessToken = { value: fresh.accessToken, expiresAt: fresh.expiresAt }
+    return fresh.accessToken
+  }
+
+  private syncInBackground(): void {
+    if (!this.persisted.refreshToken || !this.auth.available) return
+    void this.syncNow().catch(() => undefined)
+  }
+
+  syncNow(): Promise<void> {
+    this.running ??= this.runOnce().finally(() => {
+      this.running = null
+      this.abort = null
+    })
+    return this.running
+  }
+
+  private async runOnce(): Promise<void> {
+    if (!this.persisted.refreshToken) return
+    const abort = new AbortController()
+    this.abort = abort
+    this.emit({ syncing: true })
+    try {
+      const report = await runSync({
+        drive: new DriveAppDataClient(
+          (force) => this.getAccessToken(force),
+          (input, init) => net.fetch(input, init)
+        ),
+        store: new DesktopSyncStore(),
+        origin: 'windows',
+        signal: abort.signal,
+        state: {
+          load: async () => ({ version: 1, records: { ...this.persisted.records } }),
+          save: async (state) => {
+            this.persisted.records = state.records
+          }
+        },
+        onError: (sessionId, error) => logger.warn('Conversation sync failed', { sessionId, error: String(error) })
+      })
+      this.persisted.lastSyncAt = Date.now()
+      this.persisted.lastReport = report
+      await this.save()
+      this.emit({ syncing: false, lastSyncAt: this.persisted.lastSyncAt, lastReport: report, lastError: null })
+    } catch (error) {
+      logger.warn('Matisse sync failed', error as Error)
+      this.emit({
+        syncing: false,
+        lastError:
+          error instanceof SignInRequiredError
+            ? 'sign-in-required'
+            : error instanceof Error
+              ? error.message
+              : String(error)
+      })
+      if (!abort.signal.aborted) throw error
+    }
+  }
+}

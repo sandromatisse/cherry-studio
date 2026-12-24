@@ -1,5 +1,5 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
-import { BookOpen, CloudUpload, FileText, FolderCog, FolderInput, Import, Server } from 'lucide-react'
+import { BookOpen, CloudUpload, FileText, FolderCog, FolderInput, Import, RefreshCw, Server } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { type FC, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,6 +21,7 @@ import { DATA_PANEL_KEYS, type DataPanelKey, DEFAULT_DATA_PANEL } from './dataPa
 const dataRouteApi = getRouteApi('/settings/data')
 
 const ExportMenuOptions = lazy(() => import('./ExportMenuSettings'))
+const GoogleDriveSyncSettings = lazy(() => import('./GoogleDriveSyncSettings'))
 const JoplinSettings = lazy(() => import('./JoplinSettings'))
 const LocalBackupSettings = lazy(() => import('./LocalBackupSettings'))
 const MarkdownExportSettings = lazy(() => import('./MarkdownExportSettings'))
@@ -52,6 +53,7 @@ const DataSettings: FC = () => {
   const menuItems: DataMenuItem[] = [
     { key: 'data', title: t('settings.data.data.title'), icon: <FolderCog size={16} /> },
     { key: 'divider_1', isDivider: true, text: t('settings.data.divider.cloud_storage') },
+    { key: 'google_drive', title: t('settings.data.google_drive.title'), icon: <RefreshCw size={16} /> },
     { key: 'local_backup', title: t('settings.data.local.title'), icon: <FolderCog size={16} /> },
     { key: 'webdav', title: t('settings.data.webdav.title'), icon: <CloudUpload size={16} /> },
     { key: 'nutstore', title: t('settings.data.nutstore.title'), icon: <NutstoreIcon size={16} /> },
@@ -106,6 +108,7 @@ const DataSettings: FC = () => {
           <BasicDataSettings />
         ) : (
           <Suspense fallback={null}>
+            {menu === 'google_drive' && <GoogleDriveSyncSettings />}
             {menu === 'webdav' && <WebDavSettings />}
             {menu === 'nutstore' && <NutstoreSettings />}
             {menu === 's3' && <S3Settings />}

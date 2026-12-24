@@ -85,6 +85,7 @@ import { LocalAgentAuthService, LocalAgentOverlayService } from '@main/services/
 import { LogRetentionService } from '@main/services/LogRetentionService'
 import { MainNetworkDevtoolsService } from '@main/services/mainNetworkDevtools'
 import { MainWindowService } from '@main/services/MainWindowService'
+import { MatisseSyncService } from '@main/services/matisseSync'
 import { MediaProtocolService } from '@main/services/mediaProtocol'
 import { NetworkService } from '@main/services/network'
 import { NotificationService } from '@main/services/NotificationService'
@@ -142,6 +143,7 @@ import { WebviewService } from '@main/services/webview'
  */
 export const services = {
   ConversationImportService,
+  MatisseSyncService,
   ComputerUseService,
   AutomationReplService,
   RemoteAccessService,

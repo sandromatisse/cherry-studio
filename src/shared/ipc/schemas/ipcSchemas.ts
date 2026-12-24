@@ -30,6 +30,7 @@ import { fileProcessingRequestSchemas } from './fileProcessing'
 import { hermesDashboardRequestSchemas } from './hermesDashboard'
 import { knowledgeRequestSchemas } from './knowledge'
 import { localModelRequestSchemas } from './localModel'
+import { type MatisseSyncEventSchemas, matisseSyncRequestSchemas } from './matisseSync'
 import { type McpEventSchemas, mcpRequestSchemas } from './mcp'
 import { type MiniAppEventSchemas, miniAppRequestSchemas } from './miniApp'
 import { type NavigationEventSchemas, navigationRequestSchemas } from './navigation'
@@ -105,6 +106,7 @@ export const ipcRequestSchemas = {
   ...miniAppRequestSchemas,
   ...navigationRequestSchemas,
   ...notificationRequestSchemas,
+  ...matisseSyncRequestSchemas,
   ...nutstoreRequestSchemas,
   ...oauthRequestSchemas,
   ...openclawRequestSchemas,
@@ -143,6 +145,7 @@ export type IpcRoute = keyof IpcRequestSchemas
  * its own `*EventSchemas` type here.
  */
 export type IpcEventSchemas = AgentEventSchemas &
+  MatisseSyncEventSchemas &
   AiEventSchemas &
   ApiGatewayEventSchemas &
   AppEventSchemas &

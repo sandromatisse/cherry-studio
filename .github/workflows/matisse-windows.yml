@@ -55,6 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ steps.v.outputs.ver }}
           RENDERER_VITE_MATISSE_BUILD: 'true'
+          MAIN_VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET_WINDOWS }}
         run: |
           pnpm run build
           pnpm exec electron-builder --win nsis --x64 --publish never \

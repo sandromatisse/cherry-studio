@@ -11,5 +11,7 @@ declare global {
     readonly MAIN_VITE_CHERRY_CONFIG_ORIGIN?: string
     /** Cloud API origins per region, `cn=<origin>,global=<origin>`; the official ones when unset. */
     readonly MAIN_VITE_CHERRY_CLOUD_REGION_ORIGINS?: string
+    /** Matisse Studio: Google desktop OAuth client secret (not confidential for installed apps). */
+    readonly MAIN_VITE_GOOGLE_CLIENT_SECRET?: string
   }
 }

@@ -32,6 +32,7 @@ import { fileProcessingHandlers } from './fileProcessing'
 import { hermesDashboardHandlers } from './hermesDashboard'
 import { knowledgeHandlers } from './knowledge'
 import { localModelHandlers } from './localModel'
+import { matisseSyncHandlers } from './matisseSync'
 import { mcpHandlers } from './mcp'
 import { miniAppHandlers } from './miniApp'
 import { navigationHandlers } from './navigation'
@@ -108,6 +109,7 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...miniAppHandlers,
   ...navigationHandlers,
   ...notificationHandlers,
+  ...matisseSyncHandlers,
   ...nutstoreHandlers,
   ...oauthHandlers,
   ...openclawHandlers,
