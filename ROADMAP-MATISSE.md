@@ -49,6 +49,20 @@ Come si garantisce:
       installi, accedi e trovi tutto.
 - [ ] Interfaccia in italiano verificata (le traduzioni esistono già in entrambe le app).
 
+#### Sincronizzazione v1 (24/12/2026)
+- Formato comune in `core.ts` (identico nei due repo): un file `session-<id>.json` per conversazione nella
+  cartella nascosta dell'app su Drive; unione per id dei messaggi; cancellazione della chat intera propagata.
+- Telefono: sessioni Agent; Impostazioni → Sincronizzazione Google Drive. Le chat in arrivo vanno nell'agente
+  "Chat sincronizzate". PC: topic della pagina Chat; Impostazioni → Dati → Google Drive.
+- Viaggiano testo, ragionamento e link. Non ancora: allegati, passaggi degli strumenti, sessioni Agent del PC,
+  provider e chiavi API.
+- PC: serve il secret GitHub `GOOGLE_CLIENT_SECRET_WINDOWS` (client secret del client desktop).
+
+#### APK dall'app (24/12/2026)
+- Connettore GitHub del telefono con `push_files`/`create_or_update_file`/`delete_file` e guida "Officina".
+- `officina`: le app possono contenere solo i sorgenti (`app/src/main/...`); la build aggiunge Gradle da
+  `_modello`. Verificato con `prova-sorgenti-v2`.
+
 #### Accesso Google (progetto creato il 24/12/2026)
 - Progetto Google Cloud `matisse-studio` (proprietario colangelosandro@gmail.com), API Google Drive abilitata.
 - Permessi richiesti: `drive.appdata` (cartella nascosta dell'app su Drive), `openid`, `email`, `profile`. Tutti non sensibili.
