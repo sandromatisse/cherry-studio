@@ -1,0 +1,74 @@
+name: Matisse - Compila Windows
+
+# Compila l'installer Windows di Matisse Studio dal ramo "matisse" e lo pubblica nelle Release.
+# Le Release servono anche agli aggiornamenti automatici dell'app (file latest.yml).
+# Versione: major.minor dell'originale, patch = patch originale * 1000 + numero build
+# (es. 2.2.11 alla build 7 -> 2.2.11007). Regge fino a 999 build per ogni versione dell'originale.
+
+on:
+  push:
+    branches: [matisse]
+    paths-ignore: ['**.md', 'docs/**', '.agents/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: matisse-windows
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - uses: pnpm/action-setup@v5
+
+      - name: Installa le dipendenze
+        run: pnpm install
+
+      - name: Calcola la versione
+        id: v
+        run: |
+          base=$(node -p "require('./package.json').version")
+          IFS=. read -r ma mi pa <<< "${base%%-*}"
+          ver="$ma.$mi.$((pa * 1000 + GITHUB_RUN_NUMBER))"
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          echo "Versione $ver (originale $base)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Compila
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.v.outputs.ver }}
+        run: |
+          pnpm run build
+          pnpm exec electron-builder --win nsis --x64 --publish never \
+            "-c.extraMetadata.version=$VER" \
+            '-c.nsis.artifactName=MatisseStudio-${version}-${arch}-setup.${ext}'
+
+      - name: Pubblica nelle Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.v.outputs.ver }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          ls -la dist
+          exe=$(ls dist/MatisseStudio-*-setup.exe | head -1)
+          [ -f "$exe" ] || { echo "::error::Installer non trovato"; exit 1; }
+          riga=$(printf '%s\n' "${MSG:-avvio manuale}" | head -1)
+          gh release create "v$VER" "$exe" "$exe.blockmap" dist/latest.yml \
+            --target "$GITHUB_SHA" \
+            --title "Matisse Studio $VER (Windows)" \
+            --notes "Dal commit ${GITHUB_SHA::7}: $riga"
+          echo "Pubblicato: $(basename "$exe")" >> "$GITHUB_STEP_SUMMARY"

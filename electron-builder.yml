@@ -1,5 +1,5 @@
-appId: com.kangfenmao.CherryStudio
-productName: Cherry Studio
+appId: com.matisse.studio
+productName: Matisse Studio
 electronLanguages:
   - zh-CN
   - zh-TW
@@ -10,6 +10,7 @@ electronLanguages:
   - zh_TW # for macOS
   - en # for macOS
   - de
+  - it # Matisse
 directories:
   buildResources: build
 
@@ -150,7 +151,7 @@ extraResources:
   - from: "node_modules/pdfjs-dist/standard_fonts"
     to: "pdfjs/standard_fonts"
 win:
-  executableName: Cherry Studio
+  executableName: Matisse Studio
   artifactName: ${productName}-${version}-${arch}-setup.${ext}
   extraResources:
     # before-pack adds system-speech only for x64; extraResources .exe files use signtoolOptions below.
@@ -167,7 +168,7 @@ win:
   verifyUpdateCodeSignature: false
 nsis:
   # Preserve the installer identity for in-place Windows upgrades.
-  guid: 41a4ccd8-bcc0-5710-9eee-0e164da68057
+  guid: 28bd5307-0c70-42fa-ad62-527a2f2d6ec3
   artifactName: ${productName}-${version}-${arch}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
@@ -249,10 +250,11 @@ rpm:
   # Workaround for electron build issue on rpm package:
   # https://github.com/electron/forge/issues/3594
   fpm: ["--rpm-rpmbuild-define=_build_id_links none", "--rpm-rpmbuild-define=_binary_payload w2T0.xzdio"]
+# Matisse: aggiornamenti dalle Release del fork, non dal server di Cherry Studio.
 publish:
-  provider: generic
-  url: https://releases.cherry-ai.com
-  useMultipleRangeRequest: false
+  provider: github
+  owner: sandromatisse
+  repo: cherry-studio
 electronDownload:
   mirror: https://npmmirror.com/mirrors/electron/
 beforePack: scripts/packaging/before-pack.js
