@@ -36,7 +36,7 @@ Come si garantisce:
 ### Fase 0 – Basi
 - [x] Fork di Cherry Studio (Windows) e Cherry Studio App (Android), workflow dell'originale spenti.
 - [x] Identità separata: nome, appId, id installer Windows, aggiornamenti dalle Release del fork.
-- [ ] Build automatica dell'installer Windows (`matisse-windows.yml`).
+- [x] Build automatica dell'installer Windows (`matisse-windows.yml`): prima release `v2.2.11001`, aggiornamenti automatici da `latest.yml` verificati.
 - [ ] Build automatica dell'APK Android firmato con chiave nostra, aggiornamenti OTA di Expo spenti.
 
 ### Fase 1 – Chat sincronizzata (priorità)
@@ -48,13 +48,17 @@ Come si garantisce:
 - [ ] Interfaccia in italiano verificata (le traduzioni esistono già in entrambe le app).
 
 ### Fase 2 – Work su Windows con modelli gratuiti
-- Oggi gli agenti di Cherry Studio funzionano solo tramite l'SDK di Claude (provider Anthropic).
-- [ ] Traduttore interno Anthropic ⇄ OpenAI, così il Work funziona con NVIDIA, Gemini, Groq, OpenAI.
+- Scoperta (dic 2026): oltre al motore Claude Code, Cherry Studio 2.2.11 ha il motore agenti **Pi Durable**, che usa
+  i provider configurati in Cherry con i protocolli OpenAI (completions/responses), Anthropic e Google, e gestisce
+  già il cambio di modello a metà sessione (`src/main/ai/runtime/piDurable/README.md`).
+- [ ] Verificare in pratica il Work con Pi Durable e NVIDIA / Gemini / Groq.
+- [ ] Solo se serve: traduttore interno Anthropic ⇄ OpenAI per il motore Claude Code.
 - [ ] Stessa catena di riserva e continuità della chat.
 - [ ] Cartella di lavoro locale, file, comandi, skill e MCP: già presenti in Cherry Studio, da verificare.
 
 ### Fase 3 – Work sul telefono
 - [ ] L'agente lavora su una cartella di Google Drive o OneDrive: legge e scrive file (niente comandi).
+- Da valutare: Cherry Studio ha già il "telecomando dal telefono" (Phone Remote) per guidare il PC acceso dal telefono.
 
 ### Fase 4 – MCP e skill sul telefono
 - [ ] Connettori MCP remoti (quelli locali richiedono Node/Python, non disponibili su Android).
