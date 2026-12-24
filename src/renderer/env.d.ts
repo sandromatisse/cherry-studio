@@ -14,5 +14,7 @@ declare global {
   interface ImportMetaEnv {
     readonly RENDERER_VITE_AIHUBMIX_SECRET: string
     readonly RENDERER_VITE_PPIO_APP_SECRET: string
+    /** Matisse Studio fork build flag ('true' in our builds). */
+    readonly RENDERER_VITE_MATISSE_BUILD?: string
   }
 }

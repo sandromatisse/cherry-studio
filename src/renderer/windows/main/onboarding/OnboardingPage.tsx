@@ -49,6 +49,9 @@ import { isNonChatModel } from '@shared/utils/model'
 import { PrivacyPolicyLink } from '../privacy/PrivacyPolicyLink'
 import { useOnboardingLogin } from './useOnboardingLogin'
 
+// Matisse Studio: Cherry Cloud and CherryIN sign-in need Cherry's own client secrets, absent in this build.
+const cherrySignIn = import.meta.env.RENDERER_VITE_MATISSE_BUILD !== 'true'
+
 type OnboardingStep = 'welcome' | 'provider' | 'select-model'
 type OnboardingCompletionStatus = Exclude<OnboardingProviderSetupStatus, 'pending'>
 const CHERRYIN_OAUTH_SERVER = 'https://open.cherryin.ai'
@@ -403,7 +406,7 @@ export default function OnboardingPage() {
                     <p className="m-0 text-sm text-muted-foreground">{t('onboarding.welcome.subtitle')}</p>
                   </div>
                   <div className="mt-8 flex w-full flex-col gap-3">
-                    {waitingForCandidate ? (
+                    {!cherrySignIn && !advancing ? null : waitingForCandidate ? (
                       <div aria-hidden="true" className="h-11 w-full rounded-xl bg-muted motion-safe:animate-pulse" />
                     ) : (
                       <Button
@@ -418,7 +421,7 @@ export default function OnboardingPage() {
                         {primaryLoginLabel}
                       </Button>
                     )}
-                    {!shouldUseCherryAccountLogin && showCherryInKeySetup ? (
+                    {cherrySignIn && !shouldUseCherryAccountLogin && showCherryInKeySetup ? (
                       <div className="flex flex-col items-center gap-2 text-center">
                         <p className="text-sm text-muted-foreground">
                           {t('settings.provider.oauth.cherryIn.missing_keys')}
@@ -441,7 +444,7 @@ export default function OnboardingPage() {
                     ) : null}
                     <Button
                       type="button"
-                      variant="outline"
+                      variant={cherrySignIn ? 'outline' : undefined}
                       size="lg"
                       className="h-11 w-full rounded-xl"
                       disabled={busy}

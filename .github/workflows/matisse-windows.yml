@@ -37,6 +37,9 @@ jobs:
       - name: Installa le dipendenze
         run: pnpm install
 
+      - name: Nome Matisse Studio nei testi
+        run: node scripts/matisse/rebrand.mjs src/renderer/i18n/locales src/main/i18n/locales
+
       - name: Calcola la versione
         id: v
         run: |
@@ -51,6 +54,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=8192
           GH_TOKEN: ${{ github.token }}
           VER: ${{ steps.v.outputs.ver }}
+          RENDERER_VITE_MATISSE_BUILD: 'true'
         run: |
           pnpm run build
           pnpm exec electron-builder --win nsis --x64 --publish never \
