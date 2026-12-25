@@ -34,6 +34,17 @@ export const matisseProfileSummarySchema = z.object({
 
 export type MatisseProfileSummary = z.infer<typeof matisseProfileSummarySchema>
 
+/** Money left on a provider account, read from the provider itself. */
+export const providerBalanceSchema = z.object({
+  providerId: z.string(),
+  /** False when the provider says the account cannot serve requests (no credit). */
+  available: z.boolean(),
+  amounts: z.array(z.object({ currency: z.string(), amount: z.number() })),
+  checkedAt: z.number()
+})
+
+export type ProviderBalance = z.infer<typeof providerBalanceSchema>
+
 /**
  * Matisse Studio: Google sign-in and conversation sync with the phone through the app's hidden
  * Google Drive folder. `sign_in` opens the system browser and resolves false when it is abandoned.
@@ -47,6 +58,11 @@ export const matisseSyncRequestSchemas = {
   /** Restarts the program on that person's data. */
   'matisse_sync.switch_profile': defineRoute({ input: z.object({ id: z.string() }), output: z.void() }),
   /** Google sign-in for a person; restarts on their data unless it is the person already in use. */
+  /** DeepSeek and OpenRouter; null when the provider has no API key. */
+  'matisse_sync.provider_balance': defineRoute({
+    input: z.object({ providerId: z.string() }),
+    output: providerBalanceSchema.nullable()
+  }),
   'matisse_sync.add_profile': defineRoute({ input: z.void(), output: z.enum(['cancelled', 'current', 'switching']) })
 }
 

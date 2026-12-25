@@ -36,6 +36,7 @@ import { getLocalAgentPreset } from '@shared/data/presets/localAgents'
 import { CURRENCY, type Currency } from '@shared/data/types/model'
 
 import { LocalAgentUsage } from './LocalAgentUsage'
+import { ProviderBalances } from './ProviderBalances'
 import {
   type BoundedTimeRange,
   CHART_TYPE_KEYS,
@@ -681,6 +682,8 @@ function UsageSettings() {
             action={headerActions}
           />
         </div>
+
+        <ProviderBalances />
 
         <UsageSection>
           <UsagePanel>
