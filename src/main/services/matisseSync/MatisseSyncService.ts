@@ -12,7 +12,9 @@ import { getNormalizedExecutablePath } from '@main/core/preboot/userDataLocation
 import { bootConfigService } from '@main/data/bootConfig'
 import type { MatisseProfileSummary, MatisseSyncStatus } from '@shared/ipc/schemas/matisseSync'
 
+import { type ConfigSyncState, runConfigSync } from './configSync'
 import { DriveAppDataClient, runSync, type SyncRecord, type SyncReport } from './core'
+import { DesktopConfigStore } from './desktopConfigStore'
 import { DesktopSyncStore } from './desktopSyncStore'
 import { GoogleAuth, type GoogleTokens, SignInRequiredError } from './googleAuth'
 import {
@@ -32,6 +34,8 @@ const PROFILES_FOLDER = 'Matisse Studio Profili'
 interface PersistedState {
   version: 1
   records: Record<string, SyncRecord>
+  /** Agreement on providers, keys and default model, shared through the account. */
+  config?: ConfigSyncState
   email: string | null
   name: string | null
   /** Refresh token encrypted with the OS keychain (safeStorage), base64. */
@@ -267,12 +271,23 @@ export class MatisseSyncService extends BaseService {
     this.abort = abort
     this.emit({ syncing: true })
     try {
+      const drive = new DriveAppDataClient(
+        (force) => this.getAccessToken(force),
+        (input, init) => net.fetch(input, init)
+      )
+      // Keys and providers first, so a new PC can answer before its chats arrive.
+      try {
+        const config: ConfigSyncState = this.persisted.config ?? { items: {} }
+        const result = await runConfigSync({ drive, store: new DesktopConfigStore(), state: config, origin: 'windows' })
+        this.persisted.config = config
+        if (result.applied || result.removed || result.uploaded) logger.info('Settings synced', { ...result })
+      } catch (error) {
+        if (abort.signal.aborted || error instanceof SignInRequiredError) throw error
+        logger.warn('Settings sync failed', error as Error)
+      }
       const store = new DesktopSyncStore()
       const report = await runSync({
-        drive: new DriveAppDataClient(
-          (force) => this.getAccessToken(force),
-          (input, init) => net.fetch(input, init)
-        ),
+        drive,
         store,
         origin: 'windows',
         signal: abort.signal,
