@@ -17,7 +17,10 @@ import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
 import { DesktopConfigStore } from '../desktopConfigStore'
 import {
   CHAT_TOOLS_NOTE,
+  CHAT_TOOLS_NOTE_V1,
+  DEVELOPER_NAME,
   ensureMatisseTools,
+  ensureWorkAgent,
   SECRETARY_INSTRUCTIONS,
   SECRETARY_INSTRUCTIONS_V1,
   SECRETARY_NAME
@@ -141,6 +144,45 @@ describe('ensureMatisseTools', () => {
     agentService.updateAgent(id, { instructions: 'Le mie istruzioni' })
     await ensureMatisseTools()
     expect(agentService.getAgent(id)?.instructions).toBe('Le mie istruzioni')
+  })
+
+  // Catches chats that keep telling the user to copy the request into Lavoro by hand.
+  it('moves the old tools note to the one that hands work to Lavoro, leaving edited prompts alone', async () => {
+    const old = assistantDataService.create({ name: 'Vecchia', prompt: `Sei Cherie.\n\n${CHAT_TOOLS_NOTE_V1}` })
+    const edited = assistantDataService.create({ name: 'Mia', prompt: 'Le mie regole.' })
+    dbh.sqlite
+      .prepare("INSERT INTO app_state (key, value, created_at, updated_at) VALUES ('matisse.tools', ?, 1, 1)")
+      .run(JSON.stringify({ assistantsDone: [old.id, edited.id] }))
+
+    await ensureMatisseTools()
+
+    expect(assistantDataService.getById(old.id).prompt).toBe(`Sei Cherie.\n\n${CHAT_TOOLS_NOTE}`)
+    expect(assistantDataService.getById(edited.id).prompt).toBe('Le mie regole.')
+    expect(CHAT_TOOLS_NOTE).toContain('start_work_session')
+  })
+
+  it('creates the developer next to the secretary, and brings either back when a hand-over needs it', async () => {
+    await new DesktopConfigStore().applyProviders([deepseek])
+    await ensureMatisseTools()
+    const developer = () =>
+      (
+        dbh.sqlite.prepare('SELECT id, instructions FROM agent WHERE name = ?').all(DEVELOPER_NAME) as {
+          id: string
+          instructions: string
+        }[]
+      ).filter((row) => agentService.getLifecycleState(row.id) === 'active')
+    expect(developer()).toEqual([expect.objectContaining({ instructions: expect.stringContaining('Comandi lunghi') })])
+
+    const first = await ensureWorkAgent('sviluppatore')
+    expect(first).toEqual({ id: developer()[0].id, name: DEVELOPER_NAME })
+    agentService.deleteAgent(first.id)
+    await ensureMatisseTools()
+    expect(developer()).toEqual([])
+
+    const back = await ensureWorkAgent('sviluppatore')
+    expect(back.id).not.toBe(first.id)
+    expect(developer()).toEqual([expect.objectContaining({ id: back.id })])
+    expect((await ensureWorkAgent('segretaria')).name).toBe(SECRETARY_NAME)
   })
 
   it('moves a Cherry default model to DeepSeek, and leaves any other choice alone', async () => {

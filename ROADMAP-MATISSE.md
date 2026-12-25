@@ -100,6 +100,11 @@ Come si garantisce:
 ### Fase 6 – Extra
 - [ ] Dettatura vocale, allegati e immagini, ricerca web, memoria.
 
+### Chat → Lavoro (dicembre 2026)
+- [x] La chat non ha file né terminale: lo strumento `start_work_session` (plugin `builtin.work`) passa il lavoro a Lavoro, nella cartella che l'utente approva sulla scheda di conferma, con l'incarico completo e gli allegati, e apre la sessione.
+- [x] Agente "Sviluppatore GruppoUno" in Lavoro per codice, build e test: corregge gli errori e riprova da solo.
+- [x] PowerShell in Lavoro: limite predefinito di 15 minuti invece di 2, così una build Gradle non viene interrotta a metà.
+
 ## Limiti noti
 - I modelli gratuiti sono più deboli come agenti; con chiavi Anthropic/OpenAI la qualità sale, ma si paga a consumo.
 - Le quote gratuite dei provider cambiano spesso: l'app le legge dagli errori dei provider, non le tiene fisse.

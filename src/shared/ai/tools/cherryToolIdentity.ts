@@ -16,7 +16,9 @@ export const CHERRY_MCP_SERVER = {
   WEB_SEARCH: 'web-search',
   IMAGE_GENERATION: 'image-generation',
   GEN_UI: 'gen-ui',
-  AUTOMATION: 'automation'
+  AUTOMATION: 'automation',
+  /** Matisse: chats hand work that needs files, commands or builds to Lavoro. */
+  WORK: 'work'
 } as const
 
 export type CherryMcpServerId = (typeof CHERRY_MCP_SERVER)[keyof typeof CHERRY_MCP_SERVER]

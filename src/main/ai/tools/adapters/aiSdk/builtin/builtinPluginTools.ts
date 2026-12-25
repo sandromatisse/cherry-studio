@@ -8,6 +8,7 @@ import { createKbSearchToolEntry } from '@main/ai/tools/adapters/aiSdk/builtin/K
 import { createGenerateImageToolEntry } from '@main/ai/tools/adapters/aiSdk/builtin/PaintingTool'
 import { createWebFetchToolEntry } from '@main/ai/tools/adapters/aiSdk/builtin/WebFetchTool'
 import { createWebSearchToolEntry } from '@main/ai/tools/adapters/aiSdk/builtin/WebSearchTool'
+import { createWorkHandoffToolEntry } from '@main/ai/tools/adapters/aiSdk/builtin/WorkHandoffTool'
 import type { ToolApplyScope, ToolEntry } from '@main/ai/tools/adapters/aiSdk/types'
 import {
   browserPlugin,
@@ -26,7 +27,8 @@ const factories = {
   createKbSearchToolEntry,
   createGenerateImageToolEntry,
   createWebFetchToolEntry,
-  createWebSearchToolEntry
+  createWebSearchToolEntry,
+  createWorkHandoffToolEntry
 }
 
 export function createBuiltinPluginTools() {

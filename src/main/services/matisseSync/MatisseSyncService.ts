@@ -18,6 +18,7 @@ import { DesktopConfigStore } from './desktopConfigStore'
 import { DesktopSyncStore } from './desktopSyncStore'
 import { GoogleAuth, type GoogleTokens, SignInRequiredError } from './googleAuth'
 import { ensureMatisseTools } from './matisseTools'
+import { type StartWorkInput, type StartWorkResult, startWorkSession } from './matisseWork'
 import {
   addProfile,
   findProfileByEmail,
@@ -111,6 +112,11 @@ export class MatisseSyncService extends BaseService {
 
   getStatus(): MatisseSyncStatus {
     return this.status
+  }
+
+  /** Hands work a chat cannot do (files, commands, builds) to a Lavoro session in an approved folder. */
+  startWork(input: StartWorkInput): Promise<StartWorkResult> {
+    return startWorkSession(input)
   }
 
   private emit(patch: Partial<MatisseSyncStatus>): void {

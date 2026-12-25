@@ -18,6 +18,7 @@ import { modelService } from '@data/services/ModelService'
 import { providerService } from '@data/services/ProviderService'
 import { loggerService } from '@logger'
 import { createAgent } from '@main/ai/agents/createAgent'
+import { WORK_HANDOFF_TOOL } from '@main/services/plugins/builtinAgentPlugins'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
 import { isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import type { UniqueModelId } from '@shared/data/types/model'
@@ -30,18 +31,31 @@ const STATE_KEY = 'matisse.tools'
 export const SECRETARY_ROLE = 'segretaria'
 export const SECRETARY_NAME = 'Segretaria GruppoUno'
 export const SECRETARY_WORKSPACE_NAME = 'GruppoUno'
+export const DEVELOPER_ROLE = 'sviluppatore'
+export const DEVELOPER_NAME = 'Sviluppatore GruppoUno'
 const PREFERRED_MODELS = ['deepseek::deepseek-v4-pro', 'deepseek::deepseek-v4-flash'] as const
 
 export interface MatisseToolsState {
   /** Assistants already given web search and the missing-tools note. */
   assistantsDone?: string[]
   secretaryAgentId?: string
+  developerAgentId?: string
+  /** The chat tools note was moved to the version that hands work to Lavoro. */
+  chatNoteV2?: boolean
 }
 
-/** Appended once to each chat assistant's prompt; the user can edit or remove it. */
-export const CHAT_TOOLS_NOTE = `Strumenti: se una richiesta ha bisogno di uno strumento che in questa chat non hai, non fermarti e non consegnare un risultato vuoto. Fai subito tutte le parti possibili, poi di' con precisione cosa manca e come averlo:
+/** The note as shipped up to 2.2.11014: it sent file and command work to Lavoro by hand. */
+export const CHAT_TOOLS_NOTE_V1 = `Strumenti: se una richiesta ha bisogno di uno strumento che in questa chat non hai, non fermarti e non consegnare un risultato vuoto. Fai subito tutte le parti possibili, poi di' con precisione cosa manca e come averlo:
 - internet: si accende con il pulsante "Ricerca web" (il globo) sotto la casella di scrittura;
 - file sul computer, comandi e programmi, codice da eseguire, promemoria, browser, controllo del computer e collegamenti a servizi esterni: li ha l'agente "Segretaria GruppoUno" nella sezione Lavoro, dove si può incollare la stessa richiesta;
+- chiavi, accessi o permessi: chiedi il passo esatto da fare, con un link diretto quando esiste.`
+
+export const WORK_HANDOFF_TOOL_NAME = WORK_HANDOFF_TOOL
+
+/** Appended once to each chat assistant's prompt; the user can edit or remove it. */
+export const CHAT_TOOLS_NOTE = `Strumenti: se una richiesta ha bisogno di uno strumento che in questa chat non hai, non fermarti e non consegnare un risultato vuoto.
+- Creare o modificare file sul computer, eseguire comandi o programmi, compilare o provare un progetto (per esempio un'app Android con Gradle): usa lo strumento ${WORK_HANDOFF_TOOL_NAME}. Apre il lavoro nella sezione Lavoro, nella cartella indicata e dopo la conferma dell'utente, con un agente che ha file, terminale e processi lunghi; passagli l'incarico completo. Non simulare un terminale o un editor con il controllo del computer o con il browser.
+- internet: si accende con il pulsante "Ricerca web" (il globo) sotto la casella di scrittura;
 - chiavi, accessi o permessi: chiedi il passo esatto da fare, con un link diretto quando esiste.`
 
 /** The first version, shipped in 2.2.11011: replaced by the current one when the user never edited it. */
@@ -93,6 +107,21 @@ Ricontrolla il lavoro contro la richiesta, punto per punto: nomi dei file, forma
 Diagnosi di schede elettroniche
 Sono ipotesi da verificare al banco. Procedi per misure (modalità diodo, confronto con una scheda buona, schema e boardview), con la corrente sempre limitata e tensioni iniettate mai superiori a quella nominale della linea; sui modelli con scheda madre a due strati (sandwich) valuta quale metà è coinvolta. Se Sandro ha messo procedure del laboratorio nelle conoscenze, seguile prima di tutto.`
 
+export const DEVELOPER_INSTRUCTIONS = `Sei lo sviluppatore software di GruppoUno: scrivi, compili e provi programmi, script e app (anche Android) per Sandro, direttamente sul suo PC.
+
+Come lavori
+- Lavori nella cartella di lavoro della sessione, quella che Sandro ha autorizzato: crei e modifichi i file lì con gli strumenti per i file. Non toccare cartelle di altri progetti o di altre persone e non cambiare configurazioni globali del PC.
+- Porti a termine il compito da solo, dall'inizio alla fine, senza chiedere conferme a ogni passo. Ti fermi a chiedere solo per decisioni che spettano a Sandro o per azioni che non si possono annullare fuori dalla cartella di lavoro.
+- Comandi: su Windows usi PowerShell, oppure bash. Leggi sempre codice di uscita, output ed errori; non dichiari mai un successo che non hai visto nell'output.
+- Comandi lunghi (build Gradle, npm, dotnet, test): dai un timeout ampio, per esempio 1800 secondi, oppure li avvii in background con bash (run_in_background) e li segui con shell_task_read fino alla fine. Quando il compito lo chiede, salvi l'output completo in un file di log.
+- Ciclo di lavoro: scrivi il codice, compili, leggi gli errori, correggi e ricompili. Ripeti finché funziona o finché resta un blocco che non dipende da te: non ti fermi al primo errore.
+- Distingui i difetti del tuo codice dai problemi dell'ambiente (cache, processi o daemon rimasti attivi, percorsi, versioni mancanti in una cache offline, permessi). Per i problemi dell'ambiente cerchi la causa nei log, applichi la correzione più piccola possibile dentro la cartella di lavoro e scrivi cosa hai cambiato e perché.
+- Se il compito chiede di lavorare offline, usi solo versioni e strumenti già presenti e li controlli sul disco invece di supporli.
+- Prima di consegnare ricontrolli la richiesta punto per punto e riporti i risultati reali: comandi eseguiti, esiti, numero dei test, dove sono i file. Quello che non hai verificato lo dici.
+
+Quando manca qualcosa
+Se manca un programma, un permesso o un accesso, fai tutte le parti che puoi, di' con precisione cosa manca e cosa serve, e riprendi appena è risolto.`
+
 function readState(): MatisseToolsState {
   const db = application.get('DbService').getDb()
   const [row] = db.select().from(appStateTable).where(eq(appStateTable.key, STATE_KEY)).limit(1).all()
@@ -114,6 +143,16 @@ function equipAssistants(state: MatisseToolsState): void {
   const done = new Set(state.assistantsDone ?? [])
   const db = application.get('DbService').getDb()
   const rows = db.select({ id: assistantTable.id }).from(assistantTable).where(isNull(assistantTable.deletedAt)).all()
+  if (!state.chatNoteV2) {
+    for (const { id } of rows.filter((row) => done.has(row.id))) {
+      const prompt = assistantDataService.getById(id).prompt ?? ''
+      if (prompt.includes(CHAT_TOOLS_NOTE_V1)) {
+        assistantDataService.update(id, { prompt: prompt.replace(CHAT_TOOLS_NOTE_V1, CHAT_TOOLS_NOTE) })
+      }
+    }
+    state.chatNoteV2 = true
+    writeState(state)
+  }
   const fresh = rows.filter(({ id }) => !done.has(id))
   if (fresh.length === 0) return
   for (const { id } of fresh) {
@@ -192,6 +231,51 @@ function upgradeSecretaryInstructions(agentId: string): void {
   logger.info('Secretary instructions updated', { agentId })
 }
 
+/** Creates the developer in Lavoro once; like the secretary, a deleted developer stays deleted on this PC. */
+async function ensureDeveloperOnce(state: MatisseToolsState): Promise<void> {
+  if (state.developerAgentId) return
+  const model = resolveSecretaryModel()
+  if (!model) return
+  const agent = await createAgent({
+    type: 'pi-durable',
+    name: DEVELOPER_NAME,
+    description: 'Sviluppatore di GruppoUno: crea file, esegue comandi e build lunghe, corregge gli errori e riprova',
+    instructions: DEVELOPER_INSTRUCTIONS,
+    model,
+    configuration: {
+      avatar: '🛠️',
+      permission_mode: AGENT_RUNTIME_CAPABILITIES['pi-durable'].createDefaults.permissionMode,
+      language: 'Italiano',
+      matisse_role: DEVELOPER_ROLE
+    }
+  })
+  state.developerAgentId = agent.id
+  writeState(state)
+  logger.info('Developer agent created', { agentId: agent.id, model })
+}
+
+export type WorkAgentRole = typeof DEVELOPER_ROLE | typeof SECRETARY_ROLE
+
+/**
+ * The Lavoro agent for a handed-over task. A missing one is created now, even when the user deleted it
+ * earlier: approving the hand-over asks for it again.
+ */
+export function ensureWorkAgent(role: WorkAgentRole): Promise<{ id: string; name: string }> {
+  return serial(() => ensureWorkAgentNow(role))
+}
+
+async function ensureWorkAgentNow(role: WorkAgentRole): Promise<{ id: string; name: string }> {
+  const state = readState()
+  const key = role === DEVELOPER_ROLE ? 'developerAgentId' : 'secretaryAgentId'
+  const known = state[key] ? agentService.getAgent(state[key]) : null
+  if (known && agentService.getLifecycleState(known.id) === 'active') return { id: known.id, name: known.name }
+  delete state[key]
+  await (role === DEVELOPER_ROLE ? ensureDeveloperOnce(state) : ensureSecretaryOnce(state))
+  const created = state[key] ? agentService.getAgent(state[key]) : null
+  if (!created) throw new Error('Nessun modello adatto a Lavoro: abilita DeepSeek o un altro modello compatibile')
+  return { id: created.id, name: created.name }
+}
+
 /** Cherry's own models need a Cherry account, which Matisse leaves out: DeepSeek becomes the default instead. */
 async function leaveCherryDefaultModel(): Promise<void> {
   const current = application.get('PreferenceService').get('chat.default_model_id')
@@ -203,11 +287,19 @@ async function leaveCherryDefaultModel(): Promise<void> {
   logger.info('Default model moved off Cherry', { model })
 }
 
+// One writer of the shared state at a time, so a hand-over and the startup pass never create an agent twice.
+let queue: Promise<unknown> = Promise.resolve()
+function serial<T>(task: () => Promise<T>): Promise<T> {
+  const next = queue.then(task, task)
+  queue = next.catch(() => undefined)
+  return next
+}
+
 let running: Promise<void> | null = null
 
 /** Safe to call often: each step is skipped once done, and failures are retried on the next call. */
 export function ensureMatisseTools(): Promise<void> {
-  running ??= (async () => {
+  running ??= serial(async () => {
     const state = readState()
     try {
       equipAssistants(state)
@@ -224,7 +316,12 @@ export function ensureMatisseTools(): Promise<void> {
     } catch (error) {
       logger.warn('Could not create the secretary agent', error as Error)
     }
-  })().finally(() => {
+    try {
+      await ensureDeveloperOnce(state)
+    } catch (error) {
+      logger.warn('Could not create the developer agent', error as Error)
+    }
+  }).finally(() => {
     running = null
   })
   return running

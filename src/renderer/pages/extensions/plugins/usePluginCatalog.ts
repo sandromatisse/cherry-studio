@@ -10,6 +10,7 @@ import {
   GitBranch,
   Github,
   Globe,
+  Hammer,
   Image,
   LayoutTemplate,
   Monitor,
@@ -38,6 +39,7 @@ const builtinPlugins: Readonly<Record<string, { nameKey: string; icon: LucideIco
   'builtin.knowledge': { nameKey: 'settings.plugins.names.builtin.knowledge', icon: BookOpen },
   'builtin.schedules': { nameKey: 'settings.plugins.names.builtin.schedules', icon: CalendarClock },
   'builtin.web-search': { nameKey: 'settings.plugins.names.builtin.web-search', icon: Globe },
+  'builtin.work': { nameKey: 'settings.plugins.names.builtin.work', icon: Hammer },
   'builtin.workspace': { nameKey: 'settings.plugins.names.builtin.workspace', icon: FolderOpen }
 }
 

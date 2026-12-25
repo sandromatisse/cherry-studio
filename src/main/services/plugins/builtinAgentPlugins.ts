@@ -51,6 +51,9 @@ export {
   schedulesMcp,
   schedulesPlugin,
   webPlugin,
+  WORK_HANDOFF_TOOL,
+  workMcp,
+  workPlugin,
   workspaceMcp,
   workspacePlugin
 } from './builtinPluginCatalog'

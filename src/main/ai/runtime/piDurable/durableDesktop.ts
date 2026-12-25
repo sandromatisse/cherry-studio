@@ -31,7 +31,7 @@ import { capturePiConnectionSnapshot } from './piConnectionSignature'
 import { isPiToolDisabled, resolvePiDisabledTools } from './piMcpExtension'
 import { loadPiSdk } from './piSdk'
 import { buildPiLoginPathPrefix, mergePiShellExecutionEnv } from './piShell'
-import { PI_SHELL_TIMEOUT_SECONDS } from './piShellTimeout'
+import { PI_POWERSHELL_TIMEOUT_SECONDS, PI_SHELL_TIMEOUT_SECONDS } from './piShellTimeout'
 import { taskRunResultHooks } from './taskRunResultHooks'
 
 export async function prepareDurableDesktop(
@@ -185,8 +185,10 @@ export async function prepareDurableDesktop(
           ...(process.platform === 'win32'
             ? [
                 sandbox
-                  ? withDurableShellTimeout(tools.createPowerShellTool())
-                  : terminalTools.bindDurable(withDurableShellTimeout(tools.createPowerShellTool()))
+                  ? withDurableShellTimeout(tools.createPowerShellTool(), undefined, PI_POWERSHELL_TIMEOUT_SECONDS)
+                  : terminalTools.bindDurable(
+                      withDurableShellTimeout(tools.createPowerShellTool(), undefined, PI_POWERSHELL_TIMEOUT_SECONDS)
+                    )
               ]
             : []),
           ...(sandbox || resolveAgentCapabilities(agent).hostTools?.doctor ? [] : await terminalTools.durableTools())
