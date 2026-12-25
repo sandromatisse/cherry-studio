@@ -6,7 +6,7 @@ import { application } from '@application'
 import { topicService } from '@data/services/TopicService'
 
 import { SYNC_FORMAT, SYNC_VERSION, type SyncSession } from '../core'
-import { DesktopSyncStore, TopicBusyError } from '../desktopSyncStore'
+import { DesktopSyncStore, SYNC_INBOX_ASSISTANT_NAME, TopicBusyError } from '../desktopSyncStore'
 
 const TOPIC_ID = '0190a000-0000-4000-8000-000000000001'
 
@@ -56,7 +56,9 @@ describe('DesktopSyncStore', () => {
     await store.applyRemote(doc)
 
     const topic = dbh.sqlite.prepare('SELECT name, active_node_id, assistant_id FROM topic WHERE id = ?').get(TOPIC_ID)
-    expect(topic).toEqual({ name: 'Dal telefono', active_node_id: 'a1', assistant_id: null })
+    const inbox = dbh.sqlite.prepare('SELECT id, name FROM assistant WHERE deleted_at IS NULL').all()
+    expect(inbox).toEqual([{ id: expect.any(String), name: SYNC_INBOX_ASSISTANT_NAME }])
+    expect(topic).toEqual({ name: 'Dal telefono', active_node_id: 'a1', assistant_id: (inbox[0] as { id: string }).id })
     const rows = dbh.sqlite
       .prepare(
         "SELECT id, role, status, searchable_text FROM message WHERE topic_id = ? AND role != 'root' ORDER BY created_at"
@@ -123,5 +125,19 @@ describe('DesktopSyncStore', () => {
     )
     expect(dbh.sqlite.prepare("SELECT count(*) AS n FROM message WHERE id = 'a9'").get()).toEqual({ n: 0 })
     expect(topicService.getById).toBeDefined()
+  })
+
+  it('moves synced topics without an assistant into the inbox so the chat list shows them', async () => {
+    await new DesktopSyncStore().applyRemote(remote([message('u1', null, 'user', 'Ciao', 2000)]))
+    dbh.sqlite.prepare('UPDATE topic SET assistant_id = NULL WHERE id = ?').run(TOPIC_ID)
+    const fresh = new DesktopSyncStore()
+
+    expect(fresh.adoptUnlinked([TOPIC_ID, 'sconosciuto'])).toBe(1)
+    const { assistant_id } = dbh.sqlite.prepare('SELECT assistant_id FROM topic WHERE id = ?').get(TOPIC_ID) as {
+      assistant_id: string | null
+    }
+    expect(assistant_id).toBe(fresh.inboxAssistantId())
+    expect(dbh.sqlite.prepare('SELECT COUNT(*) AS n FROM assistant WHERE deleted_at IS NULL').get()).toEqual({ n: 1 })
+    expect(fresh.adoptUnlinked([TOPIC_ID])).toBe(0)
   })
 })

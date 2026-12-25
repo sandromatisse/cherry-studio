@@ -169,12 +169,13 @@ export class MatisseSyncService extends BaseService {
     this.abort = abort
     this.emit({ syncing: true })
     try {
+      const store = new DesktopSyncStore()
       const report = await runSync({
         drive: new DriveAppDataClient(
           (force) => this.getAccessToken(force),
           (input, init) => net.fetch(input, init)
         ),
-        store: new DesktopSyncStore(),
+        store,
         origin: 'windows',
         signal: abort.signal,
         state: {
@@ -185,6 +186,7 @@ export class MatisseSyncService extends BaseService {
         },
         onError: (sessionId, error) => logger.warn('Conversation sync failed', { sessionId, error: String(error) })
       })
+      store.adoptUnlinked(Object.keys(this.persisted.records))
       this.persisted.lastSyncAt = Date.now()
       this.persisted.lastReport = report
       await this.save()

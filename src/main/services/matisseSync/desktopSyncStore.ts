@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto'
 
-import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 
 import { application } from '@application'
 import { notifyDataApiDataChange } from '@data/dataApiDataChange'
+import { assistantTable } from '@data/db/schemas/assistant'
 import { messageTable } from '@data/db/schemas/message'
 import { topicTable } from '@data/db/schemas/topic'
+import { assistantDataService } from '@data/services/AssistantService'
 import { messageService } from '@data/services/MessageService'
 import { topicService } from '@data/services/TopicService'
 import { insertWithOrderKey } from '@data/services/utils/orderKey'
@@ -23,6 +25,9 @@ import {
 } from './core'
 
 const HTTP_URL = /^https?:\/\//i
+
+/** Conversations from other devices are grouped under this assistant, like the phone's inbox agent. */
+export const SYNC_INBOX_ASSISTANT_NAME = 'Chat sincronizzate'
 
 /** The topic is generating an answer right now; its new messages are merged on a later pass. */
 export class TopicBusyError extends Error {
@@ -68,6 +73,44 @@ export function fromSyncParts(parts: readonly SyncPart[]): CherryMessagePart[] {
 
 /** Chat topics of the PC ("Chat" page) exchanged with the phone's conversations. */
 export class DesktopSyncStore implements SyncStore {
+  /** The chat list shows topics per assistant, so synced topics need one. */
+  inboxAssistantId(): string {
+    const found = application
+      .get('DbService')
+      .getDb()
+      .select({ id: assistantTable.id })
+      .from(assistantTable)
+      .where(and(eq(assistantTable.name, SYNC_INBOX_ASSISTANT_NAME), isNull(assistantTable.deletedAt)))
+      .get()
+    if (found) return found.id
+    const created = assistantDataService.create({ name: SYNC_INBOX_ASSISTANT_NAME, emoji: '📱' })
+    assistantDataService.notifyReadModelChange([created.id], 'membership')
+    return created.id
+  }
+
+  /** Moves synced topics that have no assistant into the inbox so the chat list shows them. */
+  adoptUnlinked(topicIds: readonly string[]): number {
+    if (topicIds.length === 0) return 0
+    const db = application.get('DbService').getDb()
+    const orphans = db
+      .select({ id: topicTable.id })
+      .from(topicTable)
+      .where(and(inArray(topicTable.id, [...topicIds]), isNull(topicTable.assistantId), isNull(topicTable.deletedAt)))
+      .all()
+      .map((row) => row.id)
+    if (orphans.length === 0) return 0
+    const inbox = this.inboxAssistantId()
+    application.get('DbService').withWriteTx((tx) =>
+      tx
+        .update(topicTable)
+        .set({ assistantId: inbox })
+        .where(and(inArray(topicTable.id, orphans), isNull(topicTable.assistantId)))
+        .run()
+    )
+    topicService.notifyReadModelChange(orphans, 'membership')
+    return orphans.length
+  }
+
   private summaries(onlyId?: string): LocalSessionSummary[] {
     const t = topicTable
     const m = messageTable
@@ -150,6 +193,7 @@ export class DesktopSyncStore implements SyncStore {
 
   async applyRemote(doc: SyncSession): Promise<void> {
     const dbService = application.get('DbService')
+    const inbox = this.inboxAssistantId()
     const result = dbService.withWriteTx((tx) => {
       const existing = tx.select().from(topicTable).where(eq(topicTable.id, doc.id)).get()
       if (existing?.deletedAt != null) return null
@@ -173,7 +217,7 @@ export class DesktopSyncStore implements SyncStore {
             id: doc.id,
             name: doc.name,
             isNameManuallyEdited: doc.nameEdited,
-            assistantId: null,
+            assistantId: inbox,
             groupId: null,
             activeNodeId: null,
             lastActivityAt: doc.lastActivityAt,
