@@ -1,4 +1,4 @@
-import { PanelLeft, PanelTop } from 'lucide-react'
+import { PanelLeft, PanelTop, UserPlus, Users } from 'lucide-react'
 import {
   lazy,
   type ReactElement,
@@ -15,8 +15,10 @@ import { useTranslation } from 'react-i18next'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -27,6 +29,9 @@ import { usePreference } from '@data/hooks/usePreference'
 import { loggerService } from '@logger'
 import useAvatar from '@renderer/hooks/useAvatar'
 import { useCherryCloudSubscribeReminder } from '@renderer/hooks/useCherryCloudPlans'
+import { ipcApi } from '@renderer/ipc'
+import { toast } from '@renderer/services/toast'
+import type { MatisseProfileSummary } from '@shared/ipc/schemas/matisseSync'
 
 import { useNotificationCenter } from '../NotificationCenter'
 import { getSidebarLayout, normalizeSidebarWidth, type SidebarUser } from '../Sidebar'
@@ -35,6 +40,7 @@ import { HelpMenu } from './HelpMenu'
 
 const FeedbackDialog = lazy(() => import('../feedback/FeedbackDialog'))
 const logger = loggerService.withContext('UserAccountMenu')
+const isMatisseBuild = import.meta.env.RENDERER_VITE_MATISSE_BUILD === 'true'
 
 export function useAccountTrigger(mode: 'sidebar' | 'tabs') {
   const { t } = useTranslation()
@@ -123,6 +129,81 @@ function NavigationModeMenu({ runAfterClose }: { runAfterClose: (action: () => v
   )
 }
 
+/** Matisse Studio: each person on this computer has their own chats; picking one restarts on them. */
+function ProfileMenu({ runAfterClose }: { runAfterClose: (action: () => void | Promise<void>) => void }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [profiles, setProfiles] = useState<MatisseProfileSummary[]>([])
+  const triggerRef = useRef<HTMLDivElement>(null)
+  const label = t('matisse.profiles.switch')
+  const nameOf = (profile: MatisseProfileSummary) => profile.name || profile.email || t('matisse.profiles.unnamed')
+
+  useEffect(() => {
+    if (!open) return
+    void ipcApi
+      .request('matisse_sync.list_profiles')
+      .then(setProfiles)
+      .catch((error) => logger.warn('Failed to list Matisse profiles', error as Error))
+  }, [open])
+
+  const addPerson = async () => {
+    toast.info(t('matisse.profiles.adding'))
+    try {
+      const result = await ipcApi.request('matisse_sync.add_profile')
+      if (result === 'current') toast.info(t('matisse.profiles.already_current'))
+    } catch (error) {
+      logger.error('Failed to add Matisse profile', error as Error)
+      toast.error(t('matisse.profiles.failed'))
+    }
+  }
+
+  return (
+    <DropdownMenuSub open={open} onOpenChange={setOpen}>
+      <DropdownMenuSubTrigger ref={triggerRef} aria-label={label} className="h-8 min-h-8 gap-2 py-0">
+        <Users className="size-4 !text-muted-foreground" aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent
+        aria-label={label}
+        sideOffset={8}
+        className="w-60"
+        onEscapeKeyDown={(event) => {
+          if (!open) return
+          event.preventDefault()
+          setOpen(false)
+          triggerRef.current?.focus()
+        }}>
+        <DropdownMenuRadioGroup
+          value={profiles.find((profile) => profile.current)?.id ?? ''}
+          onValueChange={(id) => {
+            const target = profiles.find((profile) => profile.id === id)
+            if (!target || target.current) return
+            runAfterClose(async () => {
+              toast.info(t('matisse.profiles.switching', { name: nameOf(target) }))
+              try {
+                await ipcApi.request('matisse_sync.switch_profile', { id })
+              } catch (error) {
+                logger.error('Failed to switch Matisse profile', error as Error)
+                toast.error(t('matisse.profiles.failed'))
+              }
+            })
+          }}>
+          {profiles.map((profile) => (
+            <DropdownMenuRadioItem key={profile.id} value={profile.id} title={profile.email ?? undefined}>
+              <span className="min-w-0 truncate">{nameOf(profile)}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        {profiles.length > 0 && <DropdownMenuSeparator />}
+        <DropdownMenuItem onSelect={() => runAfterClose(addPerson)}>
+          <UserPlus className="size-3.5 text-muted-foreground" aria-hidden />
+          {t('matisse.profiles.add')}
+        </DropdownMenuItem>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  )
+}
+
 export function UserAccountMenu({
   children,
   open,
@@ -184,6 +265,7 @@ export function UserAccountMenu({
               onNotificationsOpen={() => {
                 openingNotificationsRef.current = true
               }}>
+              {isMatisseBuild && <ProfileMenu runAfterClose={runAfterClose} />}
               <NavigationModeMenu runAfterClose={runAfterClose} />
               <HelpMenu
                 onFeedbackClick={() => {

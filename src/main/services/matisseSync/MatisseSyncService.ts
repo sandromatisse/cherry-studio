@@ -1,19 +1,33 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { readFile, rename, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 
-import { net, safeStorage } from 'electron'
+import { app, net, safeStorage } from 'electron'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
 import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
-import type { MatisseSyncStatus } from '@shared/ipc/schemas/matisseSync'
+import { CHERRY_HOME } from '@main/core/paths/constants'
+import { getNormalizedExecutablePath } from '@main/core/preboot/userDataLocation'
+import { bootConfigService } from '@main/data/bootConfig'
+import type { MatisseProfileSummary, MatisseSyncStatus } from '@shared/ipc/schemas/matisseSync'
 
 import { DriveAppDataClient, runSync, type SyncRecord, type SyncReport } from './core'
 import { DesktopSyncStore } from './desktopSyncStore'
-import { GoogleAuth, SignInRequiredError } from './googleAuth'
+import { GoogleAuth, type GoogleTokens, SignInRequiredError } from './googleAuth'
+import {
+  addProfile,
+  findProfileByEmail,
+  readProfileRegistry,
+  registerCurrentProfile,
+  writeProfileRegistry
+} from './profiles'
 
 const logger = loggerService.withContext('MatisseSyncService')
 const PERIODIC_MS = 5 * 60 * 1000
 const FIRST_SYNC_DELAY_MS = 15 * 1000
+const PROFILES_FILE = path.join(CHERRY_HOME, 'matisse-profiles.json')
+const PROFILES_FOLDER = 'Matisse Studio Profili'
 
 interface PersistedState {
   version: 1
@@ -119,6 +133,90 @@ export class MatisseSyncService extends BaseService {
     this.emit({ signedIn: true, email: tokens.email, name: tokens.name, lastError: null })
     this.syncInBackground()
     return true
+  }
+
+  /** People who use Matisse Studio on this computer; the running one is marked current. */
+  listProfiles(): MatisseProfileSummary[] {
+    const { registry, current } = this.registeredProfiles()
+    return registry.profiles.map((profile) => ({
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      current: profile.id === current.id
+    }))
+  }
+
+  /** Restarts the program on another person's data. */
+  switchProfile(id: string): void {
+    const { registry, current } = this.registeredProfiles()
+    const target = registry.profiles.find((profile) => profile.id === id)
+    if (!target) throw new Error(`Unknown profile ${id}`)
+    if (target.id !== current.id) this.openProfile(target.dataPath)
+  }
+
+  /**
+   * Signs in a person with Google and restarts on their data, creating it the first time. Their
+   * Google sign-in is stored in the new data so their chats download on the first start.
+   */
+  async addProfile(): Promise<'cancelled' | 'current' | 'switching'> {
+    if (!this.auth.available) throw new Error('This build has no Google client secret')
+    if (!safeStorage.isEncryptionAvailable()) throw new Error('The system keychain is not available')
+    this.signInAbort?.abort()
+    const abort = new AbortController()
+    this.signInAbort = abort
+    const tokens = await this.auth.signIn(abort.signal)
+    if (!tokens) return 'cancelled'
+    const { registry, current } = this.registeredProfiles()
+    const known = findProfileByEmail(registry, tokens.email)
+    if (known?.id === current.id) return 'current'
+    let target = known
+    if (!target) {
+      const added = addProfile(registry, tokens, path.join(app.getPath('appData'), PROFILES_FOLDER))
+      writeProfileRegistry(PROFILES_FILE, added.registry)
+      target = added.profile
+    }
+    this.seedProfileSignIn(target.dataPath, tokens)
+    this.openProfile(target.dataPath)
+    return 'switching'
+  }
+
+  private registeredProfiles() {
+    const before = readProfileRegistry(PROFILES_FILE)
+    const result = registerCurrentProfile(before, application.getPath('app.userdata'), {
+      email: this.persisted.email,
+      name: this.persisted.name
+    })
+    if (JSON.stringify(result.registry) !== JSON.stringify(before)) writeProfileRegistry(PROFILES_FILE, result.registry)
+    return result
+  }
+
+  private seedProfileSignIn(dataPath: string, tokens: GoogleTokens): void {
+    const dataFolder = path.relative(application.getPath('app.userdata'), application.getPath('app.userdata.data'))
+    const file = path.join(dataPath, dataFolder, 'matisse-sync.json')
+    let state: PersistedState = { ...EMPTY }
+    try {
+      state = { ...EMPTY, ...(JSON.parse(readFileSync(file, 'utf8')) as Partial<PersistedState>) }
+    } catch {
+      // A new person: no sync state yet.
+    }
+    if (state.email && state.email !== tokens.email) state.records = {}
+    state.email = tokens.email
+    state.name = tokens.name
+    state.refreshToken = safeStorage.encryptString(tokens.refreshToken).toString('base64')
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(`${file}.tmp`, JSON.stringify(state), 'utf8')
+    renameSync(`${file}.tmp`, file)
+  }
+
+  private openProfile(dataPath: string): void {
+    mkdirSync(dataPath, { recursive: true })
+    const exe = getNormalizedExecutablePath()
+    const previous = bootConfigService.get('app.user_data_path') ?? {}
+    bootConfigService.set('app.user_data_path', { ...previous, [exe]: dataPath })
+    bootConfigService.persist()
+    logger.info('Switching Matisse Studio profile', { dataPath })
+    // Leave time for the IPC reply to reach the window before the process exits.
+    setTimeout(() => application.relaunch(), 300)
   }
 
   async signOut(): Promise<void> {

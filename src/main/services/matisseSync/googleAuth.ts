@@ -98,7 +98,7 @@ export class GoogleAuth {
               code_challenge_method: 'S256',
               state,
               access_type: 'offline',
-              prompt: 'consent'
+              prompt: 'select_account consent'
             })
             void shell.openExternal(`${AUTH_URL}?${params.toString()}`).catch(reject)
           })
