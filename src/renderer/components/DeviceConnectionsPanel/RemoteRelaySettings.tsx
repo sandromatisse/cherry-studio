@@ -22,6 +22,7 @@ import { useSharedCacheValue } from '@data/hooks/useCache'
 import { SettingTitleExternalLink } from '@renderer/components/SettingsPrimitives'
 import { useCherryAccountSession } from '@renderer/hooks/useCherryAccountSession'
 import { startCherryCloudSubscription } from '@renderer/services/cherryCloudSubscription'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 
 import type { PairingPath, useRelayPreferences } from './useRelayPreferences'
 
@@ -194,12 +195,14 @@ export function RemoteRelaySettings({
 
   return (
     <div className="flex flex-col gap-4">
-      <Field className="gap-1.5 [@container(max-height:160px)]:gap-0.5">
-        <FieldLabel htmlFor={methodId} className="[@container(max-height:160px)]:text-xs/4">
-          {t('deviceConnections.relay.method')}
-        </FieldLabel>
-        {methodSelect}
-      </Field>
+      {!IS_MATISSE_BUILD && (
+        <Field className="gap-1.5 [@container(max-height:160px)]:gap-0.5">
+          <FieldLabel htmlFor={methodId} className="[@container(max-height:160px)]:text-xs/4">
+            {t('deviceConnections.relay.method')}
+          </FieldLabel>
+          {methodSelect}
+        </Field>
+      )}
       {!isOfficial && (
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium">{t('deviceConnections.setup.path')}</legend>

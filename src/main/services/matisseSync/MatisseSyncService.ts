@@ -253,6 +253,17 @@ export class MatisseSyncService extends BaseService {
     }
   }
 
+  /** A Google access token for Matisse services (phone alerts), or null when nobody is signed in. */
+  async getGoogleAccessToken(forceRefresh = false): Promise<string | null> {
+    if (!this.persisted.refreshToken || !this.auth.available) return null
+    try {
+      return await this.getAccessToken(forceRefresh)
+    } catch (error) {
+      if (error instanceof SignInRequiredError) return null
+      throw error
+    }
+  }
+
   private async getAccessToken(forceRefresh: boolean): Promise<string> {
     if (!forceRefresh && this.accessToken && this.accessToken.expiresAt > Date.now()) return this.accessToken.value
     const refreshToken = this.decryptRefreshToken()

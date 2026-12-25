@@ -9,22 +9,25 @@ import googlePlayLogo from '@renderer/assets/images/deviceConnections/google-pla
 import iosLogo from '@renderer/assets/images/deviceConnections/ios.svg'
 import { useAppEdition } from '@renderer/hooks/useAppEdition'
 import { ipcApi } from '@renderer/ipc'
+import { IS_MATISSE_BUILD, MATISSE_ANDROID_DOWNLOAD_URL } from '@renderer/utils/matisseBuild'
 
 export function MobileAppDownload() {
   const { t } = useTranslation()
   const edition = useAppEdition()
-  const [platform, setPlatform] = useState('ios')
+  // Matisse Studio exists only for Android, published on its own GitHub releases.
+  const [platform, setPlatform] = useState(IS_MATISSE_BUILD ? 'android' : 'ios')
   const {
-    data: androidUrl,
+    data: cherryAndroidUrl,
     error,
     isValidating,
     mutate
   } = useSWR(
-    platform === 'android' ? 'app.mobile.get_android_download_url' : null,
+    platform === 'android' && !IS_MATISSE_BUILD ? 'app.mobile.get_android_download_url' : null,
     () => ipcApi.request('app.mobile.get_android_download_url'),
     { shouldRetryOnError: false }
   )
-  const mobileDownloads = [
+  const androidUrl = IS_MATISSE_BUILD ? MATISSE_ANDROID_DOWNLOAD_URL : cherryAndroidUrl
+  const allDownloads = [
     {
       platform: 'ios',
       name: 'deviceConnections.download.platform.ios',
@@ -40,6 +43,7 @@ export function MobileAppDownload() {
       url: androidUrl
     }
   ] as const
+  const mobileDownloads = IS_MATISSE_BUILD ? allDownloads.filter((item) => item.platform === 'android') : allDownloads
 
   return (
     <Tabs value={platform} onValueChange={setPlatform} className="w-full items-center gap-6">
@@ -77,7 +81,7 @@ export function MobileAppDownload() {
             {platform === 'android' && (
               <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <span>{t(url ? 'deviceConnections.download.scanApk' : label)}</span>
-                {edition === 'global' && (
+                {edition === 'global' && !IS_MATISSE_BUILD && (
                   <>
                     <span aria-hidden="true" className="h-3 border-s border-border" />
                     <Tooltip content={t('deviceConnections.download.googlePlay')} asChild>

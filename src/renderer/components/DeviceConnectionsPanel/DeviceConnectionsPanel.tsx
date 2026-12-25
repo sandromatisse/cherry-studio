@@ -52,6 +52,7 @@ import { useTheme } from '@renderer/hooks/useTheme'
 import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { getErrorMessage } from '@renderer/utils/error'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 import { isMac } from '@renderer/utils/platform'
 import { cn } from '@renderer/utils/style'
 import type { OutputFor } from '@shared/ipc/types'
@@ -178,8 +179,9 @@ export const DeviceConnectionsPanel: FC<{ resetScrollOnPairing?: boolean }> = ({
   const [isEditingEndpoint, setIsEditingEndpoint] = useState(false)
   const addressSelector = useRef<HTMLButtonElement>(null)
   const [customPath, setCustomPath] = useState<'lan' | 'relay'>()
-  const path: PairingPath =
-    mode === 'official' || (mode !== 'custom' && !origin) ? 'official' : (customPath ?? (origin ? 'relay' : 'lan'))
+  // Matisse Studio has no Cherry account, so it never offers the Cherry Relay.
+  const isOfficialMode = !IS_MATISSE_BUILD && (mode === 'official' || (mode !== 'custom' && !origin))
+  const path: PairingPath = isOfficialMode ? 'official' : (customPath ?? (origin ? 'relay' : 'lan'))
   const isPathReady =
     path === 'lan'
       ? isDirectReady
@@ -209,7 +211,7 @@ export const DeviceConnectionsPanel: FC<{ resetScrollOnPairing?: boolean }> = ({
   const [selectedAddress, setSelectedAddress] = useState('auto')
   const hasSelectedAddress =
     selectedAddress === 'auto' || !!advertisedEndpoint || addresses.some(({ address }) => address === selectedAddress)
-  const isPersistedCustomRelay = mode === 'custom' || (mode === 'auto' && !!origin)
+  const isPersistedCustomRelay = IS_MATISSE_BUILD || mode === 'custom' || (mode === 'auto' && !!origin)
   const persistedRelayPath: 'official' | 'relay' = isPersistedCustomRelay ? 'relay' : 'official'
   const isRelayReady = !!(
     isRelayEnabled &&

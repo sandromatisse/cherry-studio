@@ -9,6 +9,7 @@ import googlePlayLogo from '@renderer/assets/images/deviceConnections/google-pla
 import { useAppEdition } from '@renderer/hooks/useAppEdition'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
+import { IS_MATISSE_BUILD, MATISSE_ANDROID_DOWNLOAD_URL } from '@renderer/utils/matisseBuild'
 import { cn } from '@renderer/utils/style'
 
 const IOS_APP_STORE_URL = 'https://apps.apple.com/app/id6809783714'
@@ -21,17 +22,18 @@ interface DeviceDownloadStepProps {
 export function DeviceDownloadStep({ onContinue }: DeviceDownloadStepProps) {
   const { t } = useTranslation()
   const edition = useAppEdition()
-  const [platform, setPlatform] = useState<'ios' | 'android'>('ios')
+  // Matisse Studio exists only for Android, published on its own GitHub releases.
+  const [platform, setPlatform] = useState<'ios' | 'android'>(IS_MATISSE_BUILD ? 'android' : 'ios')
   const [copied, setCopied] = useState(false)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const {
-    data: androidUrl,
+    data: cherryAndroidUrl,
     error,
     isValidating,
     mutate
   } = useSWR(
-    platform === 'android' ? 'app.mobile.get_android_download_url' : null,
+    platform === 'android' && !IS_MATISSE_BUILD ? 'app.mobile.get_android_download_url' : null,
     () => ipcApi.request('app.mobile.get_android_download_url'),
     { shouldRetryOnError: false }
   )
@@ -42,6 +44,7 @@ export function DeviceDownloadStep({ onContinue }: DeviceDownloadStepProps) {
     }
   }, [])
 
+  const androidUrl = IS_MATISSE_BUILD ? MATISSE_ANDROID_DOWNLOAD_URL : cherryAndroidUrl
   const currentUrl = platform === 'ios' ? IOS_APP_STORE_URL : androidUrl
   const qrTitle = platform === 'ios' ? t('deviceConnections.download.ios') : t('deviceConnections.download.android')
 
@@ -81,7 +84,10 @@ export function DeviceDownloadStep({ onContinue }: DeviceDownloadStepProps) {
             {t('deviceConnections.download.onboardingDescription')}
           </p>
 
-          <Tabs value={platform} onValueChange={handlePlatformChange} className="mt-5 max-w-full">
+          <Tabs
+            value={platform}
+            onValueChange={handlePlatformChange}
+            className={cn('mt-5 max-w-full', IS_MATISSE_BUILD && 'hidden')}>
             <TabsList className="h-10 max-w-full rounded-xl bg-foreground/[0.06] p-1 dark:bg-foreground/[0.08]">
               <TabsTrigger
                 value="ios"
@@ -109,7 +115,7 @@ export function DeviceDownloadStep({ onContinue }: DeviceDownloadStepProps) {
                 : t('deviceConnections.download.downloadApk')}
             </Button>
 
-            {platform === 'android' && edition === 'global' && (
+            {platform === 'android' && edition === 'global' && !IS_MATISSE_BUILD && (
               <Tooltip content={t('deviceConnections.download.googlePlay')} asChild>
                 <Button
                   type="button"

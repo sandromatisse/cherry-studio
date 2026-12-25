@@ -105,6 +105,10 @@ Come si garantisce:
 - [x] Agente "Sviluppatore GruppoUno" in Lavoro per codice, build e test: corregge gli errori e riprova da solo.
 - [x] PowerShell in Lavoro: limite predefinito di 15 minuti invece di 2, così una build Gradle non viene interrotta a metà.
 
+### Telefono collegato al PC (dicembre 2026)
+- [x] Collegamento fuori casa: Cherry Relay autogestito (open source, `CherryHQ/cherry-studio-relay-server`) sull'account Cloudflare di GruppoUno, `https://centrale-collegamento.gruppouno.workers.dev`. Al primo avvio Matisse lo imposta e lo accende; la pagina "Controllo dal telefono" non propone più Cherry Relay né l'accesso Cherry, e il link per scaricare l'app punta alle release Android di Matisse.
+- [x] Avvisi sul telefono: worker `centrale-avvisi` (stesso database D1 della Centrale) con Firebase Cloud Messaging del progetto `matisse-avvisi`. Il telefono si registra con il suo accesso Google; il PC, quando l'utente non lo usa da 2 minuti, avvisa a fine lavoro in Lavoro, se un lavoro non riesce e quando serve una conferma.
+
 ## Limiti noti
 - I modelli gratuiti sono più deboli come agenti; con chiavi Anthropic/OpenAI la qualità sale, ma si paga a consumo.
 - Le quote gratuite dei provider cambiano spesso: l'app le legge dagli errori dei provider, non le tiene fisse.

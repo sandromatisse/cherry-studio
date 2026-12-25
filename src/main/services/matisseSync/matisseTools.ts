@@ -24,6 +24,7 @@ import { isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import type { UniqueModelId } from '@shared/data/types/model'
 
 import { DesktopConfigStore } from './desktopConfigStore'
+import { applyMatisseRelayDefault } from './matisseRelay'
 
 const logger = loggerService.withContext('MatisseTools')
 
@@ -42,6 +43,8 @@ export interface MatisseToolsState {
   developerAgentId?: string
   /** The chat tools note was moved to the version that hands work to Lavoro. */
   chatNoteV2?: boolean
+  /** Phone remote control was pointed at the Matisse Relay once; later changes are the user's. */
+  relayDefaultDone?: boolean
 }
 
 /** The note as shipped up to 2.2.11014: it sent file and command work to Lavoro by hand. */
@@ -320,6 +323,15 @@ export function ensureMatisseTools(): Promise<void> {
       await ensureDeveloperOnce(state)
     } catch (error) {
       logger.warn('Could not create the developer agent', error as Error)
+    }
+    try {
+      if (!state.relayDefaultDone) {
+        if (await applyMatisseRelayDefault()) logger.info('Phone remote control now uses the Matisse Relay')
+        state.relayDefaultDone = true
+        writeState(state)
+      }
+    } catch (error) {
+      logger.warn('Could not set the Matisse Relay', error as Error)
     }
   }).finally(() => {
     running = null
