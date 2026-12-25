@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   APPLE_ASR_MODEL_ID,
   APPLE_TTS_MODEL_ID,
+  DEEPSEEK_ASR_MODEL_ID,
   FUNASR_MODEL_ID,
   QWEN3_TTS_MODEL_ID,
   TranscriptionLanguageSource,
@@ -13,6 +14,7 @@ import {
 
 import { resolveSpeechConfiguration, resolveTranscriptionConfiguration } from '../localAdapters'
 import { appleSpeechDefinition, appleTranscriptionDefinition } from '../localAdapters/apple'
+import { deepseekTranscriptionDefinition } from '../localAdapters/deepseekAsr'
 import { funAsrTranscriptionDefinition } from '../localAdapters/funasr'
 import { qwen3SpeechDefinition } from '../localAdapters/qwen3Tts'
 import { windowsSpeechDefinition, windowsTranscriptionDefinition } from '../localAdapters/windows'
@@ -61,6 +63,21 @@ describe('voice product defaults', () => {
     ).toMatchObject({
       modelId: WINDOWS_ASR_MODEL_ID,
       language: { source: TranscriptionLanguageSource.Explicit, locale: 'zh-CN' },
+      status: { status: 'ready' }
+    })
+  })
+
+  it('dictates through DeepSeek on Windows when the system recognizer is missing', async () => {
+    vi.spyOn(windowsTranscriptionDefinition, 'status').mockResolvedValue({
+      status: 'unsupported',
+      reason: 'unsupported'
+    })
+    vi.spyOn(deepseekTranscriptionDefinition, 'status').mockReturnValue({ status: 'ready' })
+    expect(
+      await resolveTranscriptionConfiguration({ language }, undefined, { platform: 'win32', arch: 'x64' })
+    ).toMatchObject({
+      modelId: DEEPSEEK_ASR_MODEL_ID,
+      language: { source: TranscriptionLanguageSource.ModelDefault },
       status: { status: 'ready' }
     })
   })

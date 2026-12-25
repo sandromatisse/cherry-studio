@@ -7734,6 +7734,7 @@
   "settings.voice.microphone.unnamed": "Mikrofon {{number}}",
   "settings.voice.model.apple_asr": "Apple Sistem Konuşma Tanıma",
   "settings.voice.model.apple_tts": "Apple Sistem Sesi",
+  "settings.voice.model.deepseek_asr": "DeepSeek (çevrimiçi, DeepSeek anahtarınızı kullanır)",
   "settings.voice.model.funasr": "FunASR Nano",
   "settings.voice.model.kokoro_tts": "Kokoro v1.1 (Çince + İngilizce)",
   "settings.voice.model.qwen3_asr": "Qwen3-ASR 1.7B (8-bit)",

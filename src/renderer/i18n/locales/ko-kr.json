@@ -7734,6 +7734,7 @@
   "settings.voice.microphone.unnamed": "마이크 {{number}}",
   "settings.voice.model.apple_asr": "Apple 시스템 음성 인식",
   "settings.voice.model.apple_tts": "Apple 시스템 음성",
+  "settings.voice.model.deepseek_asr": "DeepSeek (온라인, DeepSeek 키 사용)",
   "settings.voice.model.funasr": "FunASR Nano",
   "settings.voice.model.kokoro_tts": "Kokoro v1.1(중국어 + 영어)",
   "settings.voice.model.qwen3_asr": "Qwen3-ASR 1.7B(8비트)",

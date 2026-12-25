@@ -26,6 +26,8 @@ export const QWEN3_ASR_MODEL_ID = 'local-voice::qwen3-asr-1.7b' as const
 export const QWEN3_ASR_BUNDLE_ID = 'qwen3-asr-1.7b-8bit' as const
 
 export const FUNASR_BUNDLE_ID = 'funasr-nano-int8' as const
+/** Online recognition through the user's DeepSeek key; Windows ships no usable recognizer for most languages. */
+export const DEEPSEEK_ASR_MODEL_ID = 'local-voice::deepseek-asr' as const
 export const FUNASR_MODEL_ID = 'local-voice::funasr-nano' as const
 export const DOWNLOADABLE_TRANSCRIPTION_BUNDLES = {
   [FUNASR_MODEL_ID]: FUNASR_BUNDLE_ID,
@@ -62,7 +64,8 @@ export const LOCAL_VOICE_MODEL_IDS = [
   FUNASR_MODEL_ID,
   QWEN3_ASR_MODEL_ID,
   QWEN3_TTS_MODEL_ID,
-  KOKORO_TTS_MODEL_ID
+  KOKORO_TTS_MODEL_ID,
+  DEEPSEEK_ASR_MODEL_ID
 ] as const
 export type LocalVoiceModelId = (typeof LOCAL_VOICE_MODEL_IDS)[number]
 export type LocalSpeechModelId =
@@ -75,6 +78,7 @@ export type LocalTranscriptionModelId =
   | typeof WINDOWS_ASR_MODEL_ID
   | typeof FUNASR_MODEL_ID
   | typeof QWEN3_ASR_MODEL_ID
+  | typeof DEEPSEEK_ASR_MODEL_ID
 
 export interface LocalVoiceModelFacts {
   readonly id: LocalVoiceModelId
@@ -148,6 +152,15 @@ export const LOCAL_VOICE_MODELS: readonly LocalVoiceModelFacts[] = Object.freeze
     capabilities: Object.freeze([MODEL_CAPABILITY.AUDIO_GENERATION]),
     inputModalities: Object.freeze([MODALITY.TEXT]),
     outputModalities: Object.freeze([MODALITY.AUDIO]),
+    supportsStreaming: false
+  }),
+  Object.freeze({
+    id: DEEPSEEK_ASR_MODEL_ID,
+    providerId: 'local-voice',
+    name: 'DeepSeek ASR',
+    capabilities: Object.freeze([MODEL_CAPABILITY.AUDIO_TRANSCRIPT]),
+    inputModalities: Object.freeze([MODALITY.AUDIO]),
+    outputModalities: Object.freeze([MODALITY.TEXT]),
     supportsStreaming: false
   }),
   Object.freeze({

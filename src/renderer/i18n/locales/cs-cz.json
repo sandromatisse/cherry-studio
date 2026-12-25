@@ -7740,6 +7740,7 @@
   "settings.voice.microphone.unnamed": "Mikrofon {{number}}",
   "settings.voice.model.apple_asr": "Rozpoznávání řeči Apple System Speech",
   "settings.voice.model.apple_tts": "Apple System Speech",
+  "settings.voice.model.deepseek_asr": "DeepSeek (online, používá váš klíč DeepSeek)",
   "settings.voice.model.funasr": "FunASR Nano",
   "settings.voice.model.kokoro_tts": "Kokoro v1.1 (čínština + angličtina)",
   "settings.voice.model.qwen3_asr": "Qwen3-ASR 1.7B (8-bit)",

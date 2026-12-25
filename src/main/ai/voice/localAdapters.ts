@@ -12,6 +12,7 @@ import {
 import type { InputFor, OutputFor } from '@shared/ipc/types'
 
 import { appleSpeechDefinition, appleTranscriptionDefinition } from './localAdapters/apple'
+import { deepseekAsrKey, deepseekTranscriptionDefinition } from './localAdapters/deepseekAsr'
 import { funAsrTranscriptionDefinition } from './localAdapters/funasr'
 import { kokoroSpeechDefinition } from './localAdapters/kokoroTts'
 import { qwen3AsrTranscriptionDefinition } from './localAdapters/qwen3Asr'
@@ -29,8 +30,10 @@ import { VoiceRuntimeError } from './VoiceRuntimeError'
 export { voiceAudioProcess } from './localAdapters/voiceAudioProcess'
 export type { LocalVoiceStatus } from './voiceModelTypes'
 
+// Automatic selection takes the first ready model: DeepSeek before Windows, whose system recognizer is rarely installed.
 const transcriptionDefinitions: readonly TranscriptionModelDefinition[] = [
   appleTranscriptionDefinition,
+  deepseekTranscriptionDefinition,
   windowsTranscriptionDefinition,
   funAsrTranscriptionDefinition,
   qwen3AsrTranscriptionDefinition
@@ -66,7 +69,10 @@ export function listVoiceModels(environment = getVoiceEnvironment()) {
     models: definitions
       .filter((model) => model.support(environment) === VoiceModelSupport.Supported)
       .map((model) => describeDefinition(model, environment)),
-    defaultAsrModelId: resolveDefaultAsrModel(environment),
+    defaultAsrModelId:
+      environment.platform === 'win32' && deepseekAsrKey()
+        ? deepseekTranscriptionDefinition.id
+        : resolveDefaultAsrModel(environment),
     defaultSpeechModelId: resolveDefaultSpeechModel(environment)
   }
 }

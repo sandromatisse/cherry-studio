@@ -7734,6 +7734,7 @@
   "settings.voice.microphone.unnamed": "麦克风 {{number}}",
   "settings.voice.model.apple_asr": "Apple 系统语音识别",
   "settings.voice.model.apple_tts": "Apple 系统语音",
+  "settings.voice.model.deepseek_asr": "DeepSeek（在线，使用你的 DeepSeek 密钥）",
   "settings.voice.model.funasr": "FunASR Nano",
   "settings.voice.model.kokoro_tts": "Kokoro v1.1（中英文混读）",
   "settings.voice.model.qwen3_asr": "Qwen3-ASR 1.7B (8-bit)",
