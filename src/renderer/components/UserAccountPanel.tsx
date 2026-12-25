@@ -26,6 +26,7 @@ import { openCherryCloudAccountPortal } from '@renderer/services/cherryCloudAcco
 import { startCherryCloudSubscription } from '@renderer/services/cherryCloudSubscription'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { formatQuotaPercent, getLowestRemainingPercent } from '@renderer/utils/cherryCloudQuota'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 import { isEmoji } from '@renderer/utils/naming'
 
 import { AppearanceMenu } from './layout/AppearanceMenu'
@@ -52,7 +53,7 @@ export function UserAccountPanel({
     cancelLogin: handleCloudLoginCancel,
     isCancellingLogin,
     isAuthorizing
-  } = useCherryAccountSession()
+  } = useCherryAccountSession(!IS_MATISSE_BUILD)
   const isGlobalEdition = useAppEdition() === 'global'
   const showSubscribeDot = useCherryCloudSubscribeReminder()
   const isCloudSignedIn = cloudStatus?.phase === 'signed-in'
@@ -62,7 +63,7 @@ export function UserAccountPanel({
     activePaid,
     upcomingPaid,
     isPlansReady
-  } = useCherryCloudPlans()
+  } = useCherryCloudPlans(!IS_MATISSE_BUILD)
 
   const handleOpenAccountDetails = () => {
     onRequestClose?.()
@@ -79,13 +80,15 @@ export function UserAccountPanel({
   const upcomingPaidPlan = activePaidPlan ? undefined : upcomingPaid
   const paidPlanName = (activePaidPlan ?? upcomingPaidPlan)?.plan.display_name
   const remainingPercent = activePaidPlan ? (getLowestRemainingPercent(activePaidPlan) ?? null) : null
-  const cloudSubtitle = isCloudSignedIn
-    ? paidPlanName || cloudStatus.displayName || t('settings.provider.cherry_cloud.logged_in')
-    : isAuthorizing
-      ? t('settings.provider.cherry_cloud.signing_in')
-      : cloudStatusLoadState === 'error'
-        ? t('error.http.503')
-        : null
+  const cloudSubtitle = IS_MATISSE_BUILD
+    ? null
+    : isCloudSignedIn
+      ? paidPlanName || cloudStatus.displayName || t('settings.provider.cherry_cloud.logged_in')
+      : isAuthorizing
+        ? t('settings.provider.cherry_cloud.signing_in')
+        : cloudStatusLoadState === 'error'
+          ? t('error.http.503')
+          : null
   const cloudSubtitleRole =
     isCloudSignedIn || isAuthorizing ? 'status' : cloudStatusLoadState === 'error' ? 'alert' : undefined
   const accountDisplayName = userName || t('settings.profile.title')
@@ -129,30 +132,31 @@ export function UserAccountPanel({
     loading: boolean
     onClick: () => void | Promise<void>
     icon: ReactNode
-  } | null = isCloudSignedIn
-    ? null
-    : isAuthorizing
-      ? {
-          label: t('common.cancel'),
-          loading: isCancellingLogin,
-          onClick: handleCloudLoginCancel,
-          icon: null
-        }
-      : cloudStatusLoadState === 'error'
+  } | null =
+    IS_MATISSE_BUILD || isCloudSignedIn
+      ? null
+      : isAuthorizing
         ? {
-            label: t('common.retry'),
-            loading: false,
-            onClick: loadCloudStatus,
-            icon: <RotateCcw className="!text-muted-foreground size-4" aria-hidden />
+            label: t('common.cancel'),
+            loading: isCancellingLogin,
+            onClick: handleCloudLoginCancel,
+            icon: null
           }
-        : !isGlobalEdition
+        : cloudStatusLoadState === 'error'
           ? {
-              label: t('settings.provider.cherry_cloud.login'),
-              loading: cloudStatusLoadState === 'loading',
-              onClick: handleCloudLogin,
-              icon: <LogIn className="!text-muted-foreground size-4" aria-hidden />
+              label: t('common.retry'),
+              loading: false,
+              onClick: loadCloudStatus,
+              icon: <RotateCcw className="!text-muted-foreground size-4" aria-hidden />
             }
-          : null
+          : !isGlobalEdition
+            ? {
+                label: t('settings.provider.cherry_cloud.login'),
+                loading: cloudStatusLoadState === 'loading',
+                onClick: handleCloudLogin,
+                icon: <LogIn className="!text-muted-foreground size-4" aria-hidden />
+              }
+            : null
 
   // The web account page has the full usage breakdown the desktop summary leaves out.
   const openUsage = () => {
@@ -217,7 +221,7 @@ export function UserAccountPanel({
         </ColFlex>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      {activePaidPlan ? (
+      {IS_MATISSE_BUILD ? null : activePaidPlan ? (
         <HoverCard openDelay={150} closeDelay={120}>
           <HoverCardTrigger asChild>{subscriptionRow}</HoverCardTrigger>
           <HoverCardContent side="right" align="start" sideOffset={8} className="w-64">

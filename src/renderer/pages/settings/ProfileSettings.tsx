@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AccountSignOutButton } from '@renderer/components/AccountSignOutButton'
 import { SettingsContentColumn } from '@renderer/components/SettingsPrimitives'
 import { UserProfileEditor } from '@renderer/components/UserProfileEditor'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 
 import { SubscriptionSettings } from './SubscriptionSettings'
 
@@ -16,8 +17,8 @@ export function ProfileSettings() {
         <div id="setting-profile-profile">
           <UserProfileEditor />
         </div>
-        <SubscriptionSettings />
-        <AccountSignOutButton />
+        {IS_MATISSE_BUILD ? null : <SubscriptionSettings />}
+        {IS_MATISSE_BUILD ? null : <AccountSignOutButton />}
       </div>
     </SettingsContentColumn>
   )

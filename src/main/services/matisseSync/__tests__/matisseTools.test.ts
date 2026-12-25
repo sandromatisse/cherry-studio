@@ -15,7 +15,13 @@ import { assistantDataService } from '@data/services/AssistantService'
 import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
 
 import { DesktopConfigStore } from '../desktopConfigStore'
-import { CHAT_TOOLS_NOTE, ensureMatisseTools, SECRETARY_NAME } from '../matisseTools'
+import {
+  CHAT_TOOLS_NOTE,
+  ensureMatisseTools,
+  SECRETARY_INSTRUCTIONS,
+  SECRETARY_INSTRUCTIONS_V1,
+  SECRETARY_NAME
+} from '../matisseTools'
 
 const deepseek = {
   providerId: 'deepseek',
@@ -121,5 +127,30 @@ describe('ensureMatisseTools', () => {
     agentService.deleteAgent(created[0].id)
     await ensureMatisseTools()
     expect(secretaries().filter((row) => agentService.getLifecycleState(row.id) === 'active')).toEqual([])
+  })
+
+  it('brings the secretary to the new instructions only while the user has not edited them', async () => {
+    await new DesktopConfigStore().applyProviders([deepseek])
+    await ensureMatisseTools()
+    const [{ id }] = secretaries()
+    agentService.updateAgent(id, { instructions: SECRETARY_INSTRUCTIONS_V1 })
+
+    await ensureMatisseTools()
+    expect(agentService.getAgent(id)?.instructions).toBe(SECRETARY_INSTRUCTIONS)
+
+    agentService.updateAgent(id, { instructions: 'Le mie istruzioni' })
+    await ensureMatisseTools()
+    expect(agentService.getAgent(id)?.instructions).toBe('Le mie istruzioni')
+  })
+
+  it('moves a Cherry default model to DeepSeek, and leaves any other choice alone', async () => {
+    await new DesktopConfigStore().applyProviders([deepseek])
+    MockMainPreferenceServiceUtils.setPreferenceValue('chat.default_model_id', 'cherryai::qwen')
+    await ensureMatisseTools()
+    expect(MockMainPreferenceServiceUtils.getPreferenceValue('chat.default_model_id')).toBe('deepseek::deepseek-v4-pro')
+
+    MockMainPreferenceServiceUtils.setPreferenceValue('chat.default_model_id', 'openrouter::scelto')
+    await ensureMatisseTools()
+    expect(MockMainPreferenceServiceUtils.getPreferenceValue('chat.default_model_id')).toBe('openrouter::scelto')
   })
 })

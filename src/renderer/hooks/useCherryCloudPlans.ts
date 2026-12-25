@@ -4,6 +4,7 @@ import useSWR from 'swr'
 import { usePersistCache } from '@data/hooks/useCache'
 import { useCherryAccountSession } from '@renderer/hooks/useCherryAccountSession'
 import { useCherryCloudReceipt } from '@renderer/hooks/useCherryCloudReceipt'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 
 /** Plans preserve last-known paid display; current entitlement decisions also require isPlansReady. */
 export function useCherryCloudPlans(enabled = true) {
@@ -53,7 +54,7 @@ export function useCherryCloudPlans(enabled = true) {
 /** Subscribe dot, quiet while current-account plans are unknown. */
 export function useCherryCloudSubscribeReminder(): boolean {
   const [subscribePromptSeen] = usePersistCache('ui.cherry_cloud.subscribe_prompt_seen')
-  const remindToSubscribe = !subscribePromptSeen
+  const remindToSubscribe = !IS_MATISSE_BUILD && !subscribePromptSeen
   const { session, isPlansReady, activePaid, upcomingPaid } = useCherryCloudPlans(remindToSubscribe)
   return remindToSubscribe && (session.status?.phase === 'signed-out' || (isPlansReady && !activePaid && !upcomingPaid))
 }

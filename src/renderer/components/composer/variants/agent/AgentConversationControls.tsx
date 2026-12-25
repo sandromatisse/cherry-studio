@@ -13,6 +13,7 @@ import { AgentSelector } from '@renderer/components/resourceCatalog/selectors'
 import { WorkspaceIcon } from '@renderer/components/resourceCatalog/WorkspaceIcon'
 import { WorkspaceSelector } from '@renderer/components/resourceCatalog/WorkspaceSelector'
 import { useProviderDisplayName } from '@renderer/hooks/useProvider'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 import { getProviderDisplayNameById } from '@renderer/utils/naming'
 import { cn } from '@renderer/utils/style'
 import type { LocalAgentSessionView } from '@shared/ai/localAgent'
@@ -20,6 +21,7 @@ import type { AgentWorkspaceEntity } from '@shared/data/api/schemas/agentWorkspa
 import type { AgentEntity } from '@shared/data/types/agent'
 import type { Model } from '@shared/data/types/model'
 
+import { ModelSpendTooltip } from '../../ModelSpendTooltip'
 import {
   COMPOSER_BELOW_SELECTOR_BUTTON_CLASS,
   COMPOSER_ICON_ONLY_LABEL_CLASS,
@@ -225,15 +227,17 @@ function ModelControl({
       ) : (
         <Sparkles size={avatarSize} aria-hidden className="text-muted-foreground" />
       )}
-      <span
-        title={compact ? undefined : modelLabel}
-        className={cn(
-          'text-xs',
-          !compact && (canChangeModel ? (model ? 'text-foreground' : 'text-muted-foreground') : undefined),
-          labelClassName
-        )}>
-        {modelDisplayLabel}
-      </span>
+      <ModelSpendTooltip model={compact ? undefined : model} label={modelLabel}>
+        <span
+          title={compact || (IS_MATISSE_BUILD && model) ? undefined : modelLabel}
+          className={cn(
+            'text-xs',
+            !compact && (canChangeModel ? (model ? 'text-foreground' : 'text-muted-foreground') : undefined),
+            labelClassName
+          )}>
+          {modelDisplayLabel}
+        </span>
+      </ModelSpendTooltip>
       {!compact && !(iconOnly && model) && <ChevronDown size={14} aria-hidden className="text-muted-foreground" />}
     </Button>
   )

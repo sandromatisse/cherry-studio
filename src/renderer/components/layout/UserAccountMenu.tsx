@@ -31,6 +31,7 @@ import useAvatar from '@renderer/hooks/useAvatar'
 import { useCherryCloudSubscribeReminder } from '@renderer/hooks/useCherryCloudPlans'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 import type { MatisseProfileSummary } from '@shared/ipc/schemas/matisseSync'
 
 import { useNotificationCenter } from '../NotificationCenter'
@@ -40,7 +41,6 @@ import { HelpMenu } from './HelpMenu'
 
 const FeedbackDialog = lazy(() => import('../feedback/FeedbackDialog'))
 const logger = loggerService.withContext('UserAccountMenu')
-const isMatisseBuild = import.meta.env.RENDERER_VITE_MATISSE_BUILD === 'true'
 
 export function useAccountTrigger(mode: 'sidebar' | 'tabs') {
   const { t } = useTranslation()
@@ -265,7 +265,7 @@ export function UserAccountMenu({
               onNotificationsOpen={() => {
                 openingNotificationsRef.current = true
               }}>
-              {isMatisseBuild && <ProfileMenu runAfterClose={runAfterClose} />}
+              {IS_MATISSE_BUILD && <ProfileMenu runAfterClose={runAfterClose} />}
               <NavigationModeMenu runAfterClose={runAfterClose} />
               <HelpMenu
                 onFeedbackClick={() => {

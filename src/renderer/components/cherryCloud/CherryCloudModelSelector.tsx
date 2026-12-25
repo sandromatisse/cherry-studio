@@ -11,6 +11,7 @@ import {
   ModelSelectorDetailCardContent,
   getProviderDisplayName,
   type ModelSelectorActionItem,
+  type ModelSelectorFilter,
   type ModelSelectorProps
 } from '@renderer/components/ModelSelector'
 import { ModelTag, SubscriptionTag } from '@renderer/components/tags/Model'
@@ -18,6 +19,7 @@ import { useCherryCloudAmdStatus } from '@renderer/hooks/useCherryCloudAmdStatus
 import { useModels } from '@renderer/hooks/useModel'
 import { useProviders } from '@renderer/hooks/useProvider'
 import { startCherryCloudSubscription } from '@renderer/services/cherryCloudSubscription'
+import { IS_MATISSE_BUILD, isCherryAccountProvider } from '@renderer/utils/matisseBuild'
 import { getModelLogoRef } from '@renderer/utils/model'
 import {
   CHERRY_CLOUD_AUTO_MODEL_ID,
@@ -58,8 +60,28 @@ function OfferIcon({ id, name }: { id: string; name: string }) {
   )
 }
 
-/** Composes Cloud entitlement and subscription presentation around the domain-blind selector. */
+/** Matisse Studio: the plain selector, without Cherry models, sign-in rows or subscription offers. */
+function MatisseModelSelector(props: CherryCloudModelSelectorProps) {
+  const {
+    offerFilter: _offerFilter,
+    showSubscriptionOffers: _offers,
+    forUtilityTask: _utility,
+    ...selectorProps
+  } = props
+  const { filter } = props
+  const withoutCherry = useCallback<ModelSelectorFilter>(
+    (model, provider) => !isCherryAccountProvider(model.providerId) && (filter?.(model, provider) ?? true),
+    [filter]
+  )
+  return <ModelSelector {...selectorProps} filter={withoutCherry} />
+}
+
 export function CherryCloudModelSelector(props: CherryCloudModelSelectorProps) {
+  return IS_MATISSE_BUILD ? <MatisseModelSelector {...props} /> : <CherryCloudModelSelectorWithOffers {...props} />
+}
+
+/** Composes Cloud entitlement and subscription presentation around the domain-blind selector. */
+function CherryCloudModelSelectorWithOffers(props: CherryCloudModelSelectorProps) {
   const {
     offerFilter = isCherryCloudChatOffer,
     showSubscriptionOffers = true,

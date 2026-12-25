@@ -5,12 +5,13 @@ import { Button } from '@cherrystudio/ui'
 import { useCommandRuntime } from '@renderer/hooks/command'
 import { useCherryCloudSubscriptionOffer } from '@renderer/hooks/useCherryCloudPlans'
 import { startCherryCloudSubscription } from '@renderer/services/cherryCloudSubscription'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 
 /** Sits above the composer after a third-party provider ran out of quota, suggesting a Cherry AI plan. */
 export function ProviderQuotaNotice() {
   const { t } = useTranslation()
   const commandRuntime = useCommandRuntime()
-  const offerSubscription = useCherryCloudSubscriptionOffer(true)
+  const offerSubscription = useCherryCloudSubscriptionOffer(!IS_MATISSE_BUILD)
 
   if (!offerSubscription) return null
 

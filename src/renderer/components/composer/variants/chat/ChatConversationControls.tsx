@@ -14,12 +14,14 @@ import {
 import { ModelSpeedControl, type ModelSpeedControlProps } from '@renderer/components/ModelSpeedControl'
 import { openResourceEditDialog } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
 import { AssistantSelector } from '@renderer/components/resourceCatalog/selectors'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 import { getLeadingEmoji, getProviderDisplayNameById } from '@renderer/utils/naming'
 import { cn } from '@renderer/utils/style'
 import type { Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import { isNonChatModel } from '@shared/utils/model'
 
+import { ModelSpendTooltip } from '../../ModelSpendTooltip'
 import { SelectedModelsTrigger } from '../SelectedModelsTrigger'
 import {
   COMPOSER_BELOW_SELECTOR_BUTTON_CLASS,
@@ -196,9 +198,13 @@ export function ChatModelControl({
         trigger={
           <Button variant="ghost" size="sm" className={modelTriggerClassName} disabled={modelPending}>
             {model ? <ModelAvatar model={model} size={compact ? 16 : 20} className="shrink-0" /> : null}
-            <span className={cn(compact ? 'max-w-40' : 'max-w-52', modelLabelClassName)} title={modelLabel}>
-              {modelDisplayLabel}
-            </span>
+            <ModelSpendTooltip model={model} label={modelLabel}>
+              <span
+                className={cn(compact ? 'max-w-40' : 'max-w-52', modelLabelClassName)}
+                title={IS_MATISSE_BUILD && model ? undefined : modelLabel}>
+                {modelDisplayLabel}
+              </span>
+            </ModelSpendTooltip>
             {!compact && !(iconOnly && model) && (
               <ChevronDown size={14} aria-hidden className="text-muted-foreground" />
             )}
