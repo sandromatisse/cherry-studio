@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 
 import {
   CONFIG_FILE_NAME,
+  type ConfigMcpServer,
   type ConfigProvider,
   type ConfigSetting,
   type ConfigSettingName,
@@ -79,8 +80,9 @@ type Row = {
  * One device's providers and settings. `extraModelField` stands for a column only one app has,
  * which must never make the two devices disagree.
  */
-function createDevice(name: string, extraModelField?: string) {
+function createDevice(name: string, extraModelField?: string, withMcp = true) {
   const providers = new Map<string, Row>()
+  const mcp = new Map<string, ConfigMcpServer>()
   const settings = new Map<ConfigSettingName, ConfigSetting>()
   let clock = name === 'phone' ? 1_000 : 5_000
   const tick = () => (clock += 10)
@@ -132,10 +134,24 @@ function createDevice(name: string, extraModelField?: string) {
     async applySettings(values) {
       for (const [key, value] of Object.entries(values))
         settings.set(key as ConfigSettingName, { value, updatedAt: tick() })
-    }
+    },
+    ...(withMcp
+      ? {
+          async exportMcpServers() {
+            return [...mcp.values()].map((entry) => ({ ...entry, server: { ...entry.server } }))
+          },
+          async applyMcpServers(entries: ConfigMcpServer[]) {
+            for (const entry of entries) mcp.set(entry.name, { ...entry, updatedAt: tick() })
+          }
+        }
+      : {})
   }
   return {
     store,
+    mcp,
+    addMcp(name: string, server: Record<string, unknown>) {
+      mcp.set(name, { name, updatedAt: tick(), server })
+    },
     state: { items: {} } as ConfigSyncState,
     providers,
     settings,
@@ -267,4 +283,58 @@ test('decide treats an item agreed earlier and now missing remotely as removed t
   expect(decide(undefined, v('a'), undefined)).toBe('apply')
   expect(decide(v('a', 1), v('b', 2), undefined)).toBe('apply')
   expect(decide(v('a', 3), v('b', 2), undefined)).toBe('upload')
+})
+
+test('an MCP connection and the web search keys added on the PC reach the phone', async () => {
+  const drive = createFakeDrive()
+  const pc = createDevice('pc')
+  const phone = createDevice('phone')
+  pc.addMcp('centrale', { type: 'streamableHttp', baseUrl: 'https://centrale.example/mcp', isActive: true })
+  pc.setSetting('webSearch', {
+    searchKeywords: 'tavily',
+    fetchUrls: 'jina',
+    overrides: { tavily: { apiKeys: ['tv'] } }
+  })
+
+  await sync(drive, pc, 'windows')
+  await expect(sync(drive, phone, 'android')).resolves.toMatchObject({ applied: 2 })
+
+  expect(phone.mcp.get('centrale')?.server).toEqual({
+    type: 'streamableHttp',
+    baseUrl: 'https://centrale.example/mcp',
+    isActive: true
+  })
+  expect(phone.settings.get('webSearch')?.value).toMatchObject({ searchKeywords: 'tavily' })
+})
+
+test('removing a connection on one device leaves it on the others and it does not come back', async () => {
+  const drive = createFakeDrive()
+  const pc = createDevice('pc')
+  const laptop = createDevice('laptop')
+  pc.addMcp('centrale', { type: 'streamableHttp', baseUrl: 'https://centrale.example/mcp' })
+  await sync(drive, pc, 'windows')
+  await sync(drive, laptop, 'windows')
+
+  laptop.mcp.delete('centrale')
+  await sync(drive, laptop, 'windows')
+  await sync(drive, laptop, 'windows')
+  await sync(drive, pc, 'windows')
+
+  expect(laptop.mcp.has('centrale')).toBe(false)
+  expect(pc.mcp.has('centrale')).toBe(true)
+  expect(drive.doc()?.mcpServers?.map((entry) => entry.name)).toEqual(['centrale'])
+})
+
+test('a device that cannot use MCP keeps the shared connections when it saves', async () => {
+  const drive = createFakeDrive()
+  const pc = createDevice('pc')
+  const phone = createDevice('phone', undefined, false)
+  pc.addMcp('centrale', { type: 'streamableHttp', baseUrl: 'https://centrale.example/mcp' })
+  await sync(drive, pc, 'windows')
+
+  phone.setKey('deepseek', 'sk-telefono')
+  await expect(sync(drive, phone, 'android')).resolves.toMatchObject({ uploaded: true })
+
+  expect(drive.doc()?.mcpServers?.map((entry) => entry.name)).toEqual(['centrale'])
+  expect(drive.doc()?.providers.map((entry) => entry.providerId)).toEqual(['deepseek'])
 })

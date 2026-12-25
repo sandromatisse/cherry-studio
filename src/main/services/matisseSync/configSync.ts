@@ -1,7 +1,8 @@
 /**
  * Matisse Studio: le impostazioni dell'account viaggiano con l'accesso Google, come le chat.
- * Chiavi API, provider attivi, modelli scelti e modello predefinito stanno in un file della
- * cartella nascosta dell'app su Google Drive, così un nuovo PC o telefono parte già configurato.
+ * Chiavi API, provider attivi, modelli scelti, modello predefinito, ricerca web e collegamenti
+ * MCP stanno in un file della cartella nascosta dell'app su Google Drive, così un nuovo PC o
+ * telefono parte già configurato.
  *
  * Questo file è identico nei due repository (cherry-studio e cherry-studio-app): ogni app fornisce
  * solo la lettura e la scrittura dei propri dati (`ConfigStore`).
@@ -64,6 +65,30 @@ export const MODEL_FIELDS = [
   'notes'
 ] as const
 
+/**
+ * MCP server columns that mean the same on every device. Trust stays per device: a command
+ * synced from elsewhere runs only after the user trusts it here.
+ */
+export const MCP_FIELDS = [
+  'type',
+  'description',
+  'baseUrl',
+  'command',
+  'args',
+  'env',
+  'headers',
+  'registryUrl',
+  'provider',
+  'providerUrl',
+  'logoUrl',
+  'tags',
+  'longRunning',
+  'timeout',
+  'reference',
+  'searchKey',
+  'isActive'
+] as const
+
 export type ConfigModel = { modelId: string } & Record<string, unknown>
 
 /** One configured provider with its enabled models. */
@@ -75,8 +100,16 @@ export interface ConfigProvider {
   models: ConfigModel[]
 }
 
-/** Portable settings, named the same in both apps. */
-export type ConfigSettingName = 'defaultModel' | 'fallbackModels'
+/** One MCP connection, identified by its name on every device. */
+export interface ConfigMcpServer {
+  name: string
+  updatedAt: number
+  server: Record<string, unknown>
+}
+
+/** Portable settings, named the same in both apps. `webSearch` holds providers and their keys. */
+export const CONFIG_SETTING_NAMES = ['defaultModel', 'fallbackModels', 'webSearch'] as const
+export type ConfigSettingName = (typeof CONFIG_SETTING_NAMES)[number]
 
 export interface ConfigSetting {
   value: unknown
@@ -90,6 +123,7 @@ export interface ConfigDoc {
   savedAt: number
   providers: ConfigProvider[]
   settings: Partial<Record<ConfigSettingName, ConfigSetting>>
+  mcpServers?: ConfigMcpServer[]
 }
 
 /** Each app implements this on top of its own database. */
@@ -103,9 +137,13 @@ export interface ConfigStore {
   /** Settings whose value is usable on other devices. */
   exportSettings(): Promise<Partial<Record<ConfigSettingName, ConfigSetting>>>
   applySettings(values: Partial<Record<ConfigSettingName, unknown>>): Promise<void>
+  /** MCP connections this device can share. An app without them leaves the shared list untouched. */
+  exportMcpServers?(): Promise<ConfigMcpServer[]>
+  /** Creates or updates each connection by name; never removes one. */
+  applyMcpServers?(entries: ConfigMcpServer[]): Promise<void>
 }
 
-/** Fingerprints of the last agreed version, per provider ("p:id") and setting ("s:name"). */
+/** Fingerprints of the last agreed version, per provider ("p:id"), setting ("s:name") and MCP server ("m:name"). */
 export interface ConfigSyncState {
   fileId?: string
   items: Record<string, { local: string; remote: string }>
@@ -148,6 +186,16 @@ export function normalizeProvider(entry: ConfigProvider): ConfigProvider {
     })
     .sort((a, b) => (a.modelId < b.modelId ? -1 : a.modelId > b.modelId ? 1 : 0))
   return { providerId: entry.providerId, updatedAt: entry.updatedAt, provider, models }
+}
+
+export function normalizeMcpServer(entry: ConfigMcpServer): ConfigMcpServer {
+  const server: Record<string, unknown> = {}
+  for (const field of MCP_FIELDS) if (present(entry.server[field])) server[field] = entry.server[field]
+  return { name: entry.name, updatedAt: entry.updatedAt, server }
+}
+
+export function mcpFingerprint(entry: ConfigMcpServer): string {
+  return hashText(stableStringify(normalizeMcpServer(entry).server))
 }
 
 export function providerFingerprint(entry: ConfigProvider): string {
@@ -226,7 +274,7 @@ export function parseConfigDoc(text: string): ConfigDoc | null {
     )
   }
   const settings: ConfigDoc['settings'] = {}
-  for (const name of ['defaultModel', 'fallbackModels'] as const) {
+  for (const name of CONFIG_SETTING_NAMES) {
     const setting = doc.settings?.[name]
     if (setting && present(setting.value)) {
       settings[name] = {
@@ -235,13 +283,28 @@ export function parseConfigDoc(text: string): ConfigDoc | null {
       }
     }
   }
+  const mcpServers: ConfigMcpServer[] = []
+  for (const raw of Array.isArray(doc.mcpServers) ? (doc.mcpServers as unknown[]) : []) {
+    if (!raw || typeof raw !== 'object') continue
+    const entry = raw as Partial<ConfigMcpServer>
+    if (typeof entry.name !== 'string' || !entry.name) continue
+    if (!entry.server || typeof entry.server !== 'object') continue
+    mcpServers.push(
+      normalizeMcpServer({
+        name: entry.name,
+        updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : 0,
+        server: entry.server
+      })
+    )
+  }
   return {
     format: CONFIG_FORMAT,
     v: doc.v,
     origin: typeof doc.origin === 'string' ? doc.origin : '',
     savedAt: typeof doc.savedAt === 'number' ? doc.savedAt : 0,
     providers,
-    settings
+    settings,
+    mcpServers
   }
 }
 
@@ -312,7 +375,7 @@ export async function runConfigSync({
 
   const settingsToApply: Partial<Record<ConfigSettingName, unknown>> = {}
   const keptSettings: ConfigDoc['settings'] = {}
-  for (const name of ['defaultModel', 'fallbackModels'] as const) {
+  for (const name of CONFIG_SETTING_NAMES) {
     const l = localSettings[name]
     const r = remoteSettings[name]
     const decision = decide(
@@ -334,11 +397,44 @@ export async function runConfigSync({
     }
   }
 
+  // MCP connections only ever add or update: a removal on one device leaves the others alone.
+  const canShareMcp = !!store.exportMcpServers && !!store.applyMcpServers
+  const localMcp = new Map(
+    (canShareMcp ? await store.exportMcpServers!() : []).map((entry) => [entry.name, normalizeMcpServer(entry)])
+  )
+  const remoteMcp = new Map((remote?.mcpServers ?? []).map((entry) => [entry.name, entry]))
+  const mcpToApply: ConfigMcpServer[] = []
+  const keptMcp = new Map<string, ConfigMcpServer>()
+  const declinedMcp: string[] = []
+  for (const name of new Set([...localMcp.keys(), ...remoteMcp.keys()])) {
+    const l = localMcp.get(name)
+    const r = remoteMcp.get(name)
+    const decision = decide(
+      l && { fingerprint: mcpFingerprint(l), updatedAt: l.updatedAt },
+      r && { fingerprint: mcpFingerprint(r), updatedAt: r.updatedAt },
+      state.items[`m:${name}`],
+      false
+    )
+    if (decision === 'apply' && canShareMcp) {
+      mcpToApply.push(r!)
+      keptMcp.set(name, r!)
+    } else if (decision === 'upload') {
+      keptMcp.set(name, l!)
+      changedRemote = true
+    } else if (decision === 'drop') {
+      keptMcp.set(name, r!)
+      declinedMcp.push(name)
+    } else if (r) {
+      keptMcp.set(name, r)
+    }
+  }
+
   if (toApply.length > 0) await store.applyProviders(toApply)
   if (toRemove.length > 0) await store.removeProviders(toRemove)
   if (Object.keys(settingsToApply).length > 0) await store.applySettings(settingsToApply)
+  if (mcpToApply.length > 0) await store.applyMcpServers!(mcpToApply)
 
-  const nothingToSave = kept.size === 0 && Object.keys(keptSettings).length === 0
+  const nothingToSave = kept.size === 0 && Object.keys(keptSettings).length === 0 && keptMcp.size === 0
   let uploaded = false
   if (changedRemote && !(nothingToSave && !file)) {
     const doc: ConfigDoc = {
@@ -347,7 +443,8 @@ export async function runConfigSync({
       origin,
       savedAt: now(),
       providers: [...kept.values()].sort((a, b) => (a.providerId < b.providerId ? -1 : 1)),
-      settings: keptSettings
+      settings: keptSettings,
+      mcpServers: [...keptMcp.values()].sort((a, b) => (a.name < b.name ? -1 : 1))
     }
     const content = JSON.stringify(doc)
     const written = file
@@ -377,10 +474,23 @@ export async function runConfigSync({
         remote: settingFingerprint(setting)
       }
   }
+  const afterMcp =
+    mcpToApply.length > 0
+      ? new Map((await store.exportMcpServers!()).map((entry) => [entry.name, normalizeMcpServer(entry)]))
+      : localMcp
+  for (const [name, entry] of keptMcp) {
+    const local = afterMcp.get(name)
+    if (local) items[`m:${name}`] = { local: mcpFingerprint(local), remote: mcpFingerprint(entry) }
+  }
+  // A connection removed here stays removed here, without taking it from the other devices.
+  for (const name of declinedMcp) {
+    const last = state.items[`m:${name}`]
+    if (last) items[`m:${name}`] = last
+  }
   state.items = items
   if (file && !uploaded) state.fileId = file.id
   return {
-    applied: toApply.length + Object.keys(settingsToApply).length,
+    applied: toApply.length + Object.keys(settingsToApply).length + mcpToApply.length,
     removed: toRemove.length,
     uploaded
   }

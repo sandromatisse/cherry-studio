@@ -124,4 +124,67 @@ describe('DesktopConfigStore', () => {
     put('chat.default_model_id', 'cherryai::qwen', 6000)
     await expect(store.exportSettings()).resolves.not.toHaveProperty('defaultModel')
   })
+
+  it('shares web search choices and keys, and takes only providers this version knows', async () => {
+    const put = (key: string, value: unknown, at: number) =>
+      dbh.sqlite
+        .prepare('INSERT OR REPLACE INTO preference (scope, key, value, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+        .run('default', key, JSON.stringify(value), at, at)
+    put('chat.web_search.default_search_keywords_provider', 'tavily', 7000)
+    put('chat.web_search.provider_overrides', { tavily: { apiKeys: ['tv'] } }, 8000)
+    await expect(store.exportSettings()).resolves.toMatchObject({
+      webSearch: { value: { searchKeywords: 'tavily', overrides: { tavily: { apiKeys: ['tv'] } } }, updatedAt: 8000 }
+    })
+
+    await store.applySettings({
+      webSearch: {
+        searchKeywords: 'motore-futuro',
+        fetchUrls: 'jina',
+        overrides: { exa: { apiKeys: ['ex'] }, futuro: {} }
+      }
+    })
+    expect(MockMainPreferenceServiceUtils.getPreferenceValue('chat.web_search.default_fetch_urls_provider')).toBe(
+      'jina'
+    )
+    expect(MockMainPreferenceServiceUtils.getPreferenceValue('chat.web_search.provider_overrides')).toEqual({
+      exa: { apiKeys: ['ex'] }
+    })
+    expect(
+      MockMainPreferenceServiceUtils.getPreferenceValue('chat.web_search.default_search_keywords_provider')
+    ).not.toBe('motore-futuro')
+  })
+
+  it('shares the user MCP connections without trust or built-in ones, and updates them by name', async () => {
+    await store.applyMcpServers([
+      {
+        name: 'centrale',
+        updatedAt: 1,
+        server: { type: 'streamableHttp', baseUrl: 'https://centrale.example/mcp', isActive: true, isTrusted: true }
+      }
+    ])
+    dbh.sqlite
+      .prepare(
+        "INSERT INTO mcp_server (id, name, type, is_active, created_at, updated_at) VALUES ('b1', 'interno', 'inMemory', 1, 1, 1)"
+      )
+      .run()
+
+    const shared = await store.exportMcpServers()
+    expect(shared).toEqual([
+      expect.objectContaining({
+        name: 'centrale',
+        server: { type: 'streamableHttp', baseUrl: 'https://centrale.example/mcp', isActive: true }
+      })
+    ])
+    expect(dbh.sqlite.prepare("SELECT is_trusted FROM mcp_server WHERE name = 'centrale'").get()).toEqual({
+      is_trusted: null
+    })
+
+    await store.applyMcpServers([
+      { name: 'centrale', updatedAt: 2, server: { type: 'streamableHttp', baseUrl: 'https://nuovo.example/mcp' } }
+    ])
+    expect(dbh.sqlite.prepare("SELECT count(*) AS n, base_url FROM mcp_server WHERE name = 'centrale'").get()).toEqual({
+      n: 1,
+      base_url: 'https://nuovo.example/mcp'
+    })
+  })
 })

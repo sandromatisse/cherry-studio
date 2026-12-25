@@ -8,17 +8,26 @@ import { userModelTable } from '@data/db/schemas/userModel'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import type { DbOrTx } from '@data/db/types'
 import { assistantDataService } from '@data/services/AssistantService'
+import { mcpServerService } from '@data/services/McpServerService'
 import { insertWithOrderKey } from '@data/services/utils/orderKey'
+import type { CreateMcpServerDto } from '@shared/data/api/schemas/mcpServers'
+import {
+  WEB_SEARCH_PROVIDER_IDS,
+  type WebSearchProviderId,
+  type WebSearchProviderOverrides
+} from '@shared/data/preference/preferenceTypes'
 import { isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import { createUniqueModelId } from '@shared/data/types/model'
 
 import {
+  type ConfigMcpServer,
   type ConfigModel,
   type ConfigProvider,
   type ConfigSetting,
   type ConfigSettingName,
   type ConfigStore,
   DEVICE_ONLY_PROVIDERS,
+  MCP_FIELDS,
   MODEL_FIELDS,
   PROVIDER_FIELDS
 } from './configSync'
@@ -26,7 +35,31 @@ import {
 const SETTING_KEYS = {
   defaultModel: 'chat.default_model_id',
   fallbackModels: 'chat.retry.fallback_model_ids'
-} as const satisfies Record<ConfigSettingName, string>
+} as const satisfies Partial<Record<ConfigSettingName, string>>
+
+/** The web search choices and keys, under the same names on the phone. */
+const WEB_SEARCH_KEYS = {
+  searchKeywords: 'chat.web_search.default_search_keywords_provider',
+  fetchUrls: 'chat.web_search.default_fetch_urls_provider',
+  overrides: 'chat.web_search.provider_overrides'
+} as const
+
+const WEB_SEARCH_PROVIDERS: ReadonlySet<string> = new Set(WEB_SEARCH_PROVIDER_IDS)
+
+function isWebSearchProvider(id: unknown): id is WebSearchProviderId {
+  return typeof id === 'string' && WEB_SEARCH_PROVIDERS.has(id)
+}
+
+/** Connections that exist on their own on every device, or only make sense on this one. */
+function isPortableMcpServer(server: {
+  type?: string
+  installSource?: string
+  sourcePluginId?: string
+  dxtPath?: string | null
+}): boolean {
+  if (server.type === 'inMemory' || server.sourcePluginId || server.dxtPath) return false
+  return server.installSource !== 'builtin' && server.installSource !== 'plugin'
+}
 
 /** Places that fall back to a usable chat model when theirs needs a Cherry account. */
 const FOLLOWS_DEFAULT_MODEL = ['feature.quick_assistant.model_id', 'feature.translate.model_id'] as const
@@ -121,9 +154,26 @@ export class DesktopConfigStore implements ConfigStore {
       .getDb()
       .select()
       .from(preferenceTable)
-      .where(and(eq(preferenceTable.scope, 'default'), inArray(preferenceTable.key, Object.values(SETTING_KEYS))))
+      .where(
+        and(
+          eq(preferenceTable.scope, 'default'),
+          inArray(preferenceTable.key, [...Object.values(SETTING_KEYS), ...Object.values(WEB_SEARCH_KEYS)])
+        )
+      )
       .all()
     const out: Partial<Record<ConfigSettingName, ConfigSetting>> = {}
+    const webRows = Object.values(WEB_SEARCH_KEYS).map((key) => rows.find((candidate) => candidate.key === key))
+    if (webRows.some(Boolean)) {
+      const [search, fetch, overrides] = webRows
+      out.webSearch = {
+        value: {
+          searchKeywords: search?.value ?? null,
+          fetchUrls: fetch?.value ?? null,
+          overrides: overrides?.value ?? {}
+        },
+        updatedAt: Math.max(...webRows.map((row) => row?.updatedAt ?? 0))
+      }
+    }
     for (const [name, key] of Object.entries(SETTING_KEYS) as [ConfigSettingName, string][]) {
       const row = rows.find((candidate) => candidate.key === key)
       if (!row) continue
@@ -151,6 +201,45 @@ export class DesktopConfigStore implements ConfigStore {
     if (Array.isArray(values.fallbackModels)) {
       const ids = values.fallbackModels.filter((id): id is `${string}::${string}` => typeof id === 'string')
       await preferences.set(SETTING_KEYS.fallbackModels, ids)
+    }
+    if (values.webSearch && typeof values.webSearch === 'object') {
+      const web = values.webSearch as { searchKeywords?: unknown; fetchUrls?: unknown; overrides?: unknown }
+      // A provider this version does not know keeps the current choice.
+      if (isWebSearchProvider(web.searchKeywords)) {
+        await preferences.set(WEB_SEARCH_KEYS.searchKeywords, web.searchKeywords)
+      }
+      if (isWebSearchProvider(web.fetchUrls)) {
+        await preferences.set(WEB_SEARCH_KEYS.fetchUrls, web.fetchUrls)
+      }
+      if (web.overrides && typeof web.overrides === 'object') {
+        const known: WebSearchProviderOverrides = Object.fromEntries(
+          Object.entries(web.overrides).filter(([id]) => isWebSearchProvider(id))
+        )
+        await preferences.set(WEB_SEARCH_KEYS.overrides, known)
+      }
+    }
+  }
+
+  async exportMcpServers(): Promise<ConfigMcpServer[]> {
+    return mcpServerService
+      .list({})
+      .items.filter(isPortableMcpServer)
+      .map((server) => ({
+        name: server.name,
+        updatedAt: server.updatedAt ? Date.parse(server.updatedAt) : 0,
+        server: pick(server, MCP_FIELDS)
+      }))
+  }
+
+  async applyMcpServers(entries: ConfigMcpServer[]): Promise<void> {
+    for (const entry of entries) {
+      const fields = pick(entry.server, MCP_FIELDS) as Partial<CreateMcpServerDto>
+      const existing = mcpServerService.list({}).items.find((server) => server.name === entry.name)
+      if (existing) {
+        if (isPortableMcpServer(existing)) mcpServerService.update(existing.id, fields)
+      } else {
+        mcpServerService.create({ ...fields, name: entry.name, installSource: 'manual' })
+      }
     }
   }
 }
