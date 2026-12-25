@@ -17,9 +17,12 @@ import { cn } from '@cherrystudio/ui/lib/utils'
 import ModelAvatar from '@renderer/components/Avatar/ModelAvatar'
 import { getModelDisplayTags, type ModelDisplayTag, ModelTag } from '@renderer/components/tags/Model'
 import { getProviderDisplayName } from '@renderer/hooks/useProvider'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 import { getProviderDisplayNameById } from '@renderer/utils/naming'
 import type { Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
+
+import { ModelSpendTooltip } from '../ModelSpendTooltip'
 
 const MAX_VISIBLE_MULTI_MODEL_AVATARS = 3
 
@@ -88,6 +91,8 @@ export const SelectedModelsTrigger = ({
   const [popoverOpen, setPopoverOpen] = useState(false)
   const closeTimerRef = useRef<number | null>(null)
   const singleModel = models.length === 1 ? models[0] : undefined
+  // With no model picked for this message, the conversation runs on the assistant's model.
+  const spendModel = singleModel ?? (models.length === 0 ? assistantModel : undefined)
   const singleModelLabel = singleModel
     ? `${singleModel.name} | ${getProviderName(singleModel, providers)}`
     : fallbackLabel
@@ -317,16 +322,18 @@ export const SelectedModelsTrigger = ({
                   className="hidden shrink-0 group-data-[composer-model-icon-only]/composer:block"
                 />
               )}
-              <span
-                className={cn(
-                  compactLabel
-                    ? 'max-w-40 truncate group-data-[composer-model-icon-only]/composer:sr-only'
-                    : 'max-w-52 truncate',
-                  iconOnly && singleModel && 'sr-only'
-                )}
-                title={compactLabel ? undefined : singleModelLabel}>
-                {singleModelDisplayLabel}
-              </span>
+              <ModelSpendTooltip model={compactLabel || iconOnly ? undefined : spendModel} label={singleModelLabel}>
+                <span
+                  className={cn(
+                    compactLabel
+                      ? 'max-w-40 truncate group-data-[composer-model-icon-only]/composer:sr-only'
+                      : 'max-w-52 truncate',
+                    iconOnly && singleModel && 'sr-only'
+                  )}
+                  title={compactLabel || (IS_MATISSE_BUILD && spendModel) ? undefined : singleModelLabel}>
+                  {singleModelDisplayLabel}
+                </span>
+              </ModelSpendTooltip>
             </>
           )}
           {!compactLabel && !(iconOnly && hasVisibleTriggerIcon) && (
