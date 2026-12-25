@@ -93,6 +93,7 @@ export const SelectedModelsTrigger = ({
   const singleModel = models.length === 1 ? models[0] : undefined
   // With no model picked for this message, the conversation runs on the assistant's model.
   const spendModel = singleModel ?? (models.length === 0 ? assistantModel : undefined)
+  const showsSpend = IS_MATISSE_BUILD && spendModel !== undefined
   const singleModelLabel = singleModel
     ? `${singleModel.name} | ${getProviderName(singleModel, providers)}`
     : fallbackLabel
@@ -291,7 +292,7 @@ export const SelectedModelsTrigger = ({
           className={cn('min-w-0', className, iconOnly && hasVisibleTriggerIcon && 'w-8 justify-center px-0')}
           data-composer-model-picker={compactLabel || undefined}
           aria-label={ariaLabel ?? selectedModelsLabel}
-          title={compactLabel && models.length <= 1 ? singleModelLabel : undefined}
+          title={compactLabel && models.length <= 1 && !showsSpend ? singleModelLabel : undefined}
           {...buttonProps}
           onClick={handleTriggerClick}
           onFocus={handleTriggerFocus}
@@ -313,16 +314,16 @@ export const SelectedModelsTrigger = ({
               ) : null}
             </span>
           ) : (
-            <>
-              {singleModel ? <ModelAvatar model={singleModel} size={avatarSize} /> : null}
-              {!singleModel && compactLabel && (
-                <Cpu
-                  size={20}
-                  aria-hidden
-                  className="hidden shrink-0 group-data-[composer-model-icon-only]/composer:block"
-                />
-              )}
-              <ModelSpendTooltip model={compactLabel || iconOnly ? undefined : spendModel} label={singleModelLabel}>
+            <ModelSpendTooltip model={spendModel} label={singleModelLabel}>
+              <span className="inline-flex min-w-0 items-center gap-[inherit]">
+                {singleModel ? <ModelAvatar model={singleModel} size={avatarSize} /> : null}
+                {!singleModel && compactLabel && (
+                  <Cpu
+                    size={20}
+                    aria-hidden
+                    className="hidden shrink-0 group-data-[composer-model-icon-only]/composer:block"
+                  />
+                )}
                 <span
                   className={cn(
                     compactLabel
@@ -330,11 +331,11 @@ export const SelectedModelsTrigger = ({
                       : 'max-w-52 truncate',
                     iconOnly && singleModel && 'sr-only'
                   )}
-                  title={compactLabel || (IS_MATISSE_BUILD && spendModel) ? undefined : singleModelLabel}>
+                  title={compactLabel || showsSpend ? undefined : singleModelLabel}>
                   {singleModelDisplayLabel}
                 </span>
-              </ModelSpendTooltip>
-            </>
+              </span>
+            </ModelSpendTooltip>
           )}
           {!compactLabel && !(iconOnly && hasVisibleTriggerIcon) && (
             <ChevronDown size={14} aria-hidden className="text-muted-foreground" />

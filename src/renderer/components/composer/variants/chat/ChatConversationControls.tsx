@@ -197,12 +197,14 @@ export function ChatModelControl({
         mountStrategy="lazy-keep"
         trigger={
           <Button variant="ghost" size="sm" className={modelTriggerClassName} disabled={modelPending}>
-            {model ? <ModelAvatar model={model} size={compact ? 16 : 20} className="shrink-0" /> : null}
             <ModelSpendTooltip model={model} label={modelLabel}>
-              <span
-                className={cn(compact ? 'max-w-40' : 'max-w-52', modelLabelClassName)}
-                title={IS_MATISSE_BUILD && model ? undefined : modelLabel}>
-                {modelDisplayLabel}
+              <span className="inline-flex min-w-0 items-center gap-[inherit]">
+                {model ? <ModelAvatar model={model} size={compact ? 16 : 20} className="shrink-0" /> : null}
+                <span
+                  className={cn(compact ? 'max-w-40' : 'max-w-52', modelLabelClassName)}
+                  title={IS_MATISSE_BUILD && model ? undefined : modelLabel}>
+                  {modelDisplayLabel}
+                </span>
               </span>
             </ModelSpendTooltip>
             {!compact && !(iconOnly && model) && (

@@ -7,7 +7,7 @@ import type { Model } from '@shared/data/types/model'
 import { SelectedModelsTrigger } from '../SelectedModelsTrigger'
 
 vi.mock('@renderer/utils/matisseBuild', () => ({ IS_MATISSE_BUILD: true, isCherryAccountProvider: () => false }))
-vi.mock('@renderer/components/Avatar/ModelAvatar', () => ({ default: () => <span /> }))
+vi.mock('@renderer/components/Avatar/ModelAvatar', () => ({ default: () => <span data-testid="model-logo" /> }))
 vi.mock('@renderer/data/hooks/useDataApi', () => ({
   useQuery: () => ({
     data: {
@@ -44,6 +44,24 @@ describe('SelectedModelsTrigger in Matisse builds', () => {
     )
 
     await userEvent.hover(screen.getAllByText('DeepSeek V4 Pro')[0])
+
+    expect(await screen.findAllByText(/0[.,]25/, {}, { timeout: 2000 })).toHaveLength(3)
+  })
+
+  it('shows the cost when the pointer rests on the model logo of the compact composer button', async () => {
+    render(
+      <SelectedModelsTrigger
+        models={[deepseek]}
+        assistantModel={deepseek}
+        providers={[]}
+        fallbackLabel="DeepSeek V4 Pro"
+        compactLabel
+        onModelsChange={() => undefined}
+        onRestore={() => undefined}
+      />
+    )
+
+    await userEvent.hover(screen.getByTestId('model-logo'))
 
     expect(await screen.findAllByText(/0[.,]25/, {}, { timeout: 2000 })).toHaveLength(3)
   })

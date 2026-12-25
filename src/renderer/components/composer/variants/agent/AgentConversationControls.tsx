@@ -214,6 +214,7 @@ function ModelControl({
   const modelLabel = model ? `${model.name} | ${providerName}` : selectModelLabel
   const modelDisplayLabel = model ? (compact ? model.name : modelLabel) : selectModelLabel
   const avatarSize = 20
+  const showsSpend = IS_MATISSE_BUILD && model !== undefined
   const trigger = (
     <Button
       variant="ghost"
@@ -221,21 +222,23 @@ function ModelControl({
       className={triggerClassName}
       disabled={!canChangeModel}
       data-composer-model-picker={compact || undefined}
-      title={compact ? modelLabel : undefined}>
-      {model ? (
-        <ModelAvatar model={model} size={avatarSize} className="shrink-0" />
-      ) : (
-        <Sparkles size={avatarSize} aria-hidden className="text-muted-foreground" />
-      )}
-      <ModelSpendTooltip model={compact ? undefined : model} label={modelLabel}>
-        <span
-          title={compact || (IS_MATISSE_BUILD && model) ? undefined : modelLabel}
-          className={cn(
-            'text-xs',
-            !compact && (canChangeModel ? (model ? 'text-foreground' : 'text-muted-foreground') : undefined),
-            labelClassName
-          )}>
-          {modelDisplayLabel}
+      title={compact && !showsSpend ? modelLabel : undefined}>
+      <ModelSpendTooltip model={model} label={modelLabel}>
+        <span className="inline-flex min-w-0 items-center gap-[inherit]">
+          {model ? (
+            <ModelAvatar model={model} size={avatarSize} className="shrink-0" />
+          ) : (
+            <Sparkles size={avatarSize} aria-hidden className="text-muted-foreground" />
+          )}
+          <span
+            title={compact || showsSpend ? undefined : modelLabel}
+            className={cn(
+              'text-xs',
+              !compact && (canChangeModel ? (model ? 'text-foreground' : 'text-muted-foreground') : undefined),
+              labelClassName
+            )}>
+            {modelDisplayLabel}
+          </span>
         </span>
       </ModelSpendTooltip>
       {!compact && !(iconOnly && model) && <ChevronDown size={14} aria-hidden className="text-muted-foreground" />}
