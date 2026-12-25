@@ -7709,6 +7709,8 @@
   "settings.voice.auto_read.text_limit": "Das automatische Vorlesen wurde gestoppt, da der Text oder die ausstehende Sprachausgabe das Limit überschritten hat. Die Chatgenerierung wird fortgesetzt.",
   "settings.voice.automatic": "Automatisch",
   "settings.voice.description": "Mikrofoneingang, Spracherkennung und Sprachausgabe konfigurieren.",
+  "settings.voice.dictation.auto_send.description": "Im Chat wird die Nachricht gesendet, sobald das Diktat endet. Mit automatischem Vorlesen wird daraus ein Sprachgespräch: Taste halten, sprechen, loslassen und die Antwort anhören.",
+  "settings.voice.dictation.auto_send.label": "Nach dem Diktieren senden",
   "settings.voice.dictation.elapsed": "{{seconds}} s",
   "settings.voice.dictation.phase.failed": "Transkription fehlgeschlagen",
   "settings.voice.dictation.phase.recorded": "Bereit zur Transkription",

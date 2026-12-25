@@ -9,6 +9,8 @@ export interface VoiceTargetRegistration {
   readonly sourceEntityId: string
   readonly captureReplaceRange: () => VoiceReplaceRange | null
   readonly replaceRange: (range: VoiceReplaceRange, text: string) => boolean
+  /** Runs after dictation lands its text here, so a chat composer can send it straight away. */
+  readonly afterDictation?: () => void
 }
 
 export interface CapturedVoiceTarget {
@@ -89,7 +91,11 @@ export class VoiceTargetManager {
     })
   }
 
-  insert(binding: CapturedVoiceTarget, text: string): VoiceTargetInsertResult {
+  insert(
+    binding: CapturedVoiceTarget,
+    text: string,
+    cause: 'dictation' | 'user_recovery' = 'dictation'
+  ): VoiceTargetInsertResult {
     const target = this.targets.get(binding.targetId)
     if (
       !target ||
@@ -101,13 +107,15 @@ export class VoiceTargetManager {
       return 'unavailable'
     }
     const liveRange = captureRange(target)
-    return liveRange && target.replaceRange(liveRange, text) ? 'inserted' : 'unavailable'
+    if (!liveRange || !target.replaceRange(liveRange, text)) return 'unavailable'
+    if (cause === 'dictation') target.afterDictation?.()
+    return 'inserted'
   }
 
   insertIntoCurrent(text: string, intent: 'user_recovery'): VoiceTargetInsertResult {
     if (intent !== 'user_recovery') return 'unavailable'
     const binding = this.captureCurrent()
-    return binding ? this.insert(binding, text) : 'unavailable'
+    return binding ? this.insert(binding, text, intent) : 'unavailable'
   }
 
   private remove(target: RegisteredVoiceTarget): void {

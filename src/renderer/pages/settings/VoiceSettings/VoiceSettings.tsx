@@ -227,6 +227,7 @@ function VoiceSettings() {
   const microphoneQueryGeneration = useRef(0)
   const microphoneAuthorization = useRef<AbortController | null>(null)
   const [autoRead, setAutoRead] = usePreference('feature.voice.auto_read.enabled')
+  const [dictationAutoSend, setDictationAutoSend] = usePreference('feature.voice.dictation.auto_send')
   const [disclosureConfirmed, setDisclosureConfirmed] = usePreference('feature.voice.auto_read.disclosure_confirmed')
   const speech = useSyncExternalStore(
     speechPlaybackService.subscribe,
@@ -1096,6 +1097,22 @@ function VoiceSettings() {
         </SettingRow>
         <SettingDivider className={settingsFlatDividerClassName} />
         <DictationShortcutSettings disabled={recognitionOff} />
+        <SettingDivider className={settingsFlatDividerClassName} />
+        <SettingRow id="setting-voice-dictation-auto-send" className="scroll-mt-6">
+          <SettingRowTitle className="gap-1">
+            <span>{t('settings.voice.dictation.auto_send.label')}</span>
+            <HelpTooltip content={t('settings.voice.dictation.auto_send.description')} placement="right" />
+          </SettingRowTitle>
+          <Switch
+            aria-label={t('settings.voice.dictation.auto_send.label')}
+            checked={dictationAutoSend}
+            disabled={recognitionOff}
+            onCheckedChange={(enabled) => {
+              setActionFailed(false)
+              void setDictationAutoSend(enabled).catch(() => setActionFailed(true))
+            }}
+          />
+        </SettingRow>
         {canOpenMicrophoneSettings ? (
           <>
             <SettingDivider className={settingsFlatDividerClassName} />

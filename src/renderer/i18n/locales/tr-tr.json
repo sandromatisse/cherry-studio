@@ -7709,6 +7709,8 @@
   "settings.voice.auto_read.text_limit": "Metin veya bekleyen seslendirme sınırı aştığı için otomatik okuma durduruldu. Sohbet yanıtı oluşturulmaya devam ediyor.",
   "settings.voice.automatic": "Otomatik",
   "settings.voice.description": "Mikrofon girişini, konuşma tanımayı ve sesli okumayı yapılandırın.",
+  "settings.voice.dictation.auto_send.description": "Sohbette mesaj, dikte biter bitmez gönderilir. Otomatik okuma açıkken bu sesli bir sohbete dönüşür: tuşa basılı tut, konuş, bırak ve yanıtı dinle.",
+  "settings.voice.dictation.auto_send.label": "Dikteden sonra gönder",
   "settings.voice.dictation.elapsed": "{{seconds}} sn",
   "settings.voice.dictation.phase.failed": "Döküm başarısız oldu",
   "settings.voice.dictation.phase.recorded": "Metne dönüştürmeye hazır",

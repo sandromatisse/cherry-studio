@@ -381,6 +381,8 @@ export interface ComposerSurfaceProps {
   onFocusTargetChange?: (focus: (() => boolean) | undefined) => void
   /** @internal Marks the outer deferred surface's voice target from rich-editor interactions. */
   onVoiceTargetInteraction?: () => void
+  /** @internal Hands the outer deferred surface the editor's own send, for sending after dictation. */
+  onDictationSendChange?: (send: (() => void) | undefined) => void
   onActionsChange?: (actions: ComposerSurfaceActions) => void
   isInputHistoryActive?: boolean
   onInputHistoryNavigate?: (direction: InputHistoryDirection) => boolean
@@ -716,6 +718,7 @@ export default function ComposerSurfaceRuntime({
   onInputAdapterChange,
   onFocusTargetChange,
   onVoiceTargetInteraction,
+  onDictationSendChange,
   voiceTarget,
   onActionsChange,
   isInputHistoryActive = false,
@@ -2371,6 +2374,12 @@ export default function ComposerSurfaceRuntime({
     shouldRestoreEditorFocus,
     showBlockedSendReason
   ])
+
+  useLayoutEffect(() => {
+    if (!onDictationSendChange) return
+    onDictationSendChange(sendDraft)
+    return () => onDictationSendChange(undefined)
+  }, [onDictationSendChange, sendDraft])
 
   const onSaveEditing = editingState?.onSave
   const saveEditingDraft = useCallback(() => {

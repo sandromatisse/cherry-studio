@@ -7709,6 +7709,8 @@
   "settings.voice.auto_read.text_limit": "テキストまたは再生待ちの音声が上限を超えたため、自動読み上げを停止しました。チャットの生成は続行します。",
   "settings.voice.automatic": "自動選択",
   "settings.voice.description": "マイク入力、音声認識、音声読み上げを設定します。",
+  "settings.voice.dictation.auto_send.description": "チャットでは音声入力が終わるとすぐに送信されます。自動読み上げをオンにすると音声会話になります。キーを押したまま話し、離して返答を聞きます。",
+  "settings.voice.dictation.auto_send.label": "音声入力の後に送信",
   "settings.voice.dictation.elapsed": "{{seconds}} 秒",
   "settings.voice.dictation.phase.failed": "文字起こしに失敗しました",
   "settings.voice.dictation.phase.recorded": "文字起こし待ち",

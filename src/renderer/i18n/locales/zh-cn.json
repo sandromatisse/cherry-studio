@@ -7709,6 +7709,8 @@
   "settings.voice.auto_read.text_limit": "文本或待播放内容超过限制，已停止自动朗读。聊天生成将继续。",
   "settings.voice.automatic": "自动选择",
   "settings.voice.description": "配置麦克风输入、语音识别与语音朗读。",
+  "settings.voice.dictation.auto_send.description": "在聊天中，听写一结束消息就会发送。同时开启自动朗读即可进行语音对话：按住按键说话，松开后收听回答。",
+  "settings.voice.dictation.auto_send.label": "听写后自动发送",
   "settings.voice.dictation.elapsed": "{{seconds}} 秒",
   "settings.voice.dictation.phase.failed": "转写失败",
   "settings.voice.dictation.phase.recorded": "录音待转写",

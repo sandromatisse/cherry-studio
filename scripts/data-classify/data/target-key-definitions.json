@@ -265,6 +265,13 @@
       "description": "Enable global automatic reading of eligible assistant output"
     },
     {
+      "targetKey": "feature.voice.dictation.auto_send",
+      "type": "boolean",
+      "defaultValue": false,
+      "status": "classified",
+      "description": "Send a chat message as soon as dictation into its composer finishes"
+    },
+    {
       "targetKey": "feature.voice.auto_read.disclosure_confirmed",
       "type": "boolean",
       "defaultValue": false,

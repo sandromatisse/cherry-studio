@@ -7709,6 +7709,8 @@
   "settings.voice.auto_read.text_limit": "Automatic reading stopped because the text or pending speech exceeded its limit. Chat generation continues.",
   "settings.voice.automatic": "Automatic",
   "settings.voice.description": "Configure microphone input, speech recognition, and voice playback.",
+  "settings.voice.dictation.auto_send.description": "In chat, the message is sent as soon as dictation finishes. With automatic reading on, this makes a spoken conversation: hold the key, speak, release, and listen to the answer.",
+  "settings.voice.dictation.auto_send.label": "Send after dictation",
   "settings.voice.dictation.elapsed": "{{seconds}} s",
   "settings.voice.dictation.phase.failed": "Transcription failed",
   "settings.voice.dictation.phase.recorded": "Ready to transcribe",

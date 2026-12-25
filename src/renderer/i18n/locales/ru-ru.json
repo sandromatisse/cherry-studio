@@ -7817,6 +7817,8 @@
   "settings.voice.auto_read.text_limit": "Автоматическое чтение остановлено: текст или очередь озвучивания превысили лимит. Генерация ответа продолжается.",
   "settings.voice.automatic": "Автоматически",
   "settings.voice.description": "Настройка микрофона, распознавания речи и голосового воспроизведения.",
+  "settings.voice.dictation.auto_send.description": "В чате сообщение отправляется сразу после окончания диктовки. С автоматическим чтением получается голосовой разговор: удерживайте клавишу, говорите, отпустите и слушайте ответ.",
+  "settings.voice.dictation.auto_send.label": "Отправлять после диктовки",
   "settings.voice.dictation.elapsed": "{{seconds}} с",
   "settings.voice.dictation.phase.failed": "Не удалось расшифровать",
   "settings.voice.dictation.phase.recorded": "Готово к расшифровке",

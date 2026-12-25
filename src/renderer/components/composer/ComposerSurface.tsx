@@ -104,6 +104,15 @@ function DeferredComposerSurface(props: ComposerSurfaceProps) {
   const onTextChangeRef = useRef(props.onTextChange)
   textRef.current = props.text
   onTextChangeRef.current = props.onTextChange
+  const [dictationAutoSend] = usePreference('feature.voice.dictation.auto_send')
+  const dictationAutoSendRef = useRef(dictationAutoSend)
+  dictationAutoSendRef.current = dictationAutoSend
+  const runtimeDictationSendRef = useRef<(() => void) | undefined>(undefined)
+  const handleDictationSendChange = useCallback((send: (() => void) | undefined) => {
+    runtimeDictationSendRef.current = send
+  }, [])
+  // Counts dictations to send; the send waits for the commit that shows their text.
+  const [dictationSends, setDictationSends] = useState(0)
 
   const fallbackVoiceAdapterRef = useRef<
     Pick<QuickPanelInputAdapter, 'captureReplaceRange' | 'replaceRange'> | undefined
@@ -156,7 +165,10 @@ function DeferredComposerSurface(props: ComposerSurfaceProps) {
       owner: window,
       captureReplaceRange: () => voiceInputAdapterRef.current.captureReplaceRange?.() ?? null,
       replaceRange: (range, text) =>
-        editableRef.current !== false && (voiceInputAdapterRef.current.replaceRange?.(range, text) ?? false)
+        editableRef.current !== false && (voiceInputAdapterRef.current.replaceRange?.(range, text) ?? false),
+      afterDictation: () => {
+        if (dictationAutoSendRef.current) setDictationSends((count) => count + 1)
+      }
     })
   }, [voiceSourceEntityId, voiceTargetId])
 
@@ -187,6 +199,17 @@ function DeferredComposerSurface(props: ComposerSurfaceProps) {
     }),
     [props.draftTokens, props.text, props.tokens]
   )
+
+  const sendDictatedDraftRef = useRef<() => void>(() => {})
+  sendDictatedDraftRef.current = () => {
+    const runtimeSend = runtimeDictationSendRef.current
+    if (runtimeSend) runtimeSend()
+    else if (props.sendDisabled) showBlockedSendReason()
+    else void props.onSendDraft(getFallbackDraft())
+  }
+  useEffect(() => {
+    if (dictationSends > 0) sendDictatedDraftRef.current()
+  }, [dictationSends])
 
   // The fallback cannot rebase token offsets, render the editing header, grow beyond its fixed
   // two-line box, or represent structural variants, so hand those states to the runtime instead.
@@ -289,6 +312,7 @@ function DeferredComposerSurface(props: ComposerSurfaceProps) {
         onInputAdapterChange={handleInputAdapterChange}
         onFocusTargetChange={props.focusOnTabActivation || onFocusTargetChange ? handleFocusTargetChange : undefined}
         onVoiceTargetInteraction={markVoiceTargetCurrent}
+        onDictationSendChange={handleDictationSendChange}
       />
     )
   }

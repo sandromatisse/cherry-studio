@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
     replaceRange: vi.fn(() => true)
   },
   runtimeTokens: [] as Array<{ id: string; kind: string; label?: string }>,
+  runtimeSend: vi.fn(),
   toastError: vi.fn(),
   targetManager: undefined as VoiceTargetManager | undefined
 }))
@@ -67,7 +68,8 @@ vi.mock('../ComposerSurfaceRuntime', () => {
     text,
     deferredIntent,
     tokens,
-    onInputAdapterChange
+    onInputAdapterChange,
+    onDictationSendChange
   }: ComposerSurfaceProps) => {
     mocks.runtimeIntent = deferredIntent
     mocks.runtimeTokens = tokens.map((token) => ({ id: token.id, kind: token.kind, label: token.label }))
@@ -76,6 +78,10 @@ vi.mock('../ComposerSurfaceRuntime', () => {
       onInputAdapterChange?.(mocks.runtimeInputAdapter as never)
       return () => onInputAdapterChange?.(undefined)
     }, [onInputAdapterChange])
+    useLayoutEffect(() => {
+      onDictationSendChange?.(mocks.runtimeSend)
+      return () => onDictationSendChange?.(undefined)
+    }, [onDictationSendChange])
     return (
       <div
         data-testid="composer-runtime"
@@ -148,6 +154,7 @@ describe('deferred ComposerSurface', () => {
     mocks.runtimeIntent = undefined
     mocks.runtimeTokens = []
     mocks.onSendDraft.mockClear()
+    mocks.runtimeSend.mockClear()
     mocks.toastError.mockClear()
     mocks.runtimeInputAdapter.captureReplaceRange.mockClear()
     mocks.runtimeInputAdapter.replaceRange.mockClear()
@@ -182,6 +189,47 @@ describe('deferred ComposerSurface', () => {
     const runtime = await screen.findByTestId('composer-runtime')
     expect(runtime).toHaveTextContent('')
     expect(runtime).toHaveAttribute('data-selection', '0:0')
+  })
+
+  it('sends the dictated draft by itself when send-after-dictation is on', () => {
+    MockUsePreferenceUtils.setPreferenceValue('feature.voice.dictation.auto_send', true)
+    render(<Harness voiceTarget={{ targetId: 'composer', sourceEntityId: 'topic' }} />)
+    const manager = mocks.targetManager!
+    fireEvent.pointerDown(screen.getByRole('textbox', { name: 'Message' }))
+    const binding = manager.captureCurrent()!
+
+    act(() => expect(manager.insert(binding, 'Che ore sono?')).toBe('inserted'))
+
+    expect(mocks.onSendDraft).toHaveBeenCalledTimes(1)
+    expect(mocks.onSendDraft).toHaveBeenCalledWith({ text: 'Che ore sono?', tokens: [] })
+  })
+
+  it('leaves dictated and recovered text in the draft unless send-after-dictation asks otherwise', () => {
+    render(<Harness voiceTarget={{ targetId: 'composer', sourceEntityId: 'topic' }} />)
+    const manager = mocks.targetManager!
+    fireEvent.pointerDown(screen.getByRole('textbox', { name: 'Message' }))
+
+    act(() => expect(manager.insert(manager.captureCurrent()!, 'bozza')).toBe('inserted'))
+    expect(mocks.onSendDraft).not.toHaveBeenCalled()
+
+    act(() => MockUsePreferenceUtils.setPreferenceValue('feature.voice.dictation.auto_send', true))
+    act(() => expect(manager.insertIntoCurrent(' recuperata', 'user_recovery')).toBe('inserted'))
+    expect(mocks.onSendDraft).not.toHaveBeenCalled()
+  })
+
+  it('sends through the rich editor once it has mounted', async () => {
+    MockUsePreferenceUtils.setPreferenceValue('feature.voice.dictation.auto_send', true)
+    render(<Harness voiceTarget={{ targetId: 'composer', sourceEntityId: 'topic' }} />)
+    const manager = mocks.targetManager!
+    const input = screen.getByRole('textbox', { name: 'Message' })
+    fireEvent.pointerDown(input)
+    fireEvent.focus(input)
+    await screen.findByTestId('composer-runtime')
+
+    act(() => expect(manager.insert(manager.captureCurrent()!, 'ciao')).toBe('inserted'))
+
+    expect(mocks.runtimeSend).toHaveBeenCalledTimes(1)
+    expect(mocks.onSendDraft).not.toHaveBeenCalled()
   })
 
   it('keeps one voice target binding across the fallback-to-runtime handoff', async () => {

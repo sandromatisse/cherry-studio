@@ -7709,6 +7709,8 @@
   "settings.voice.auto_read.text_limit": "หยุดอ่านอัตโนมัติแล้ว เนื่องจากข้อความหรือเนื้อหาที่รออ่านเกินขีดจำกัด การสร้างคำตอบในแชตยังคงดำเนินต่อไป",
   "settings.voice.automatic": "อัตโนมัติ",
   "settings.voice.description": "ตั้งค่าอินพุตไมโครโฟน การรู้จำเสียงพูด และการอ่านออกเสียง",
+  "settings.voice.dictation.auto_send.description": "ในแชต ข้อความจะถูกส่งทันทีเมื่อพูดป้อนเสร็จ หากเปิดการอ่านอัตโนมัติจะกลายเป็นการสนทนาด้วยเสียง: กดปุ่มค้างไว้ พูด ปล่อย แล้วฟังคำตอบ",
+  "settings.voice.dictation.auto_send.label": "ส่งหลังพูดป้อนข้อความ",
   "settings.voice.dictation.elapsed": "{{seconds}} วิ",
   "settings.voice.dictation.phase.failed": "แปลงเสียงไม่สำเร็จ",
   "settings.voice.dictation.phase.recorded": "พร้อมแปลงเสียง",

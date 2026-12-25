@@ -7715,6 +7715,8 @@
   "settings.voice.auto_read.text_limit": "Citirea automată s-a oprit deoarece textul sau conținutul în așteptare a depășit limita. Generarea conversației continuă.",
   "settings.voice.automatic": "Automat",
   "settings.voice.description": "Configurați intrarea microfonului, recunoașterea vocală și redarea vocală.",
+  "settings.voice.dictation.auto_send.description": "În chat, mesajul pleacă imediat ce termini de dictat. Cu citirea automată activă devine o conversație vocală: ține apăsată tasta, vorbește, eliberează și ascultă răspunsul.",
+  "settings.voice.dictation.auto_send.label": "Trimite după dictare",
   "settings.voice.dictation.elapsed": "{{seconds}} s",
   "settings.voice.dictation.phase.failed": "Transcrierea a eșuat",
   "settings.voice.dictation.phase.recorded": "Gata de transcris",

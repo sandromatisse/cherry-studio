@@ -7817,6 +7817,8 @@
   "settings.voice.auto_read.text_limit": "Automatyczne odczytywanie zostało zatrzymane, ponieważ tekst lub oczekująca mowa przekroczyły limit. Generowanie czatu jest kontynuowane.",
   "settings.voice.automatic": "Automatycznie",
   "settings.voice.description": "Skonfiguruj wejście mikrofonu, rozpoznawanie mowy i odtwarzanie głosu.",
+  "settings.voice.dictation.auto_send.description": "W czacie wiadomość wysyła się zaraz po zakończeniu dyktowania. Z automatycznym czytaniem powstaje rozmowa głosowa: przytrzymaj klawisz, mów, puść i słuchaj odpowiedzi.",
+  "settings.voice.dictation.auto_send.label": "Wyślij po dyktowaniu",
   "settings.voice.dictation.elapsed": "{{seconds}} s",
   "settings.voice.dictation.phase.failed": "Transkrypcja nie powiodła się",
   "settings.voice.dictation.phase.recorded": "Gotowe do transkrypcji",

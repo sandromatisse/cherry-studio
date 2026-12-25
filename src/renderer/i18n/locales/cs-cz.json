@@ -7715,6 +7715,8 @@
   "settings.voice.auto_read.text_limit": "Automatické čtení bylo zastaveno, protože text nebo čekající řeč překročily limit. Generování chatu pokračuje.",
   "settings.voice.automatic": "Automaticky",
   "settings.voice.description": "Nastavte vstup mikrofonu, rozpoznávání řeči a hlasové přehrávání.",
+  "settings.voice.dictation.auto_send.description": "V chatu se zpráva odešle hned po skončení diktování. Se zapnutým automatickým čtením vznikne hlasová konverzace: podrž klávesu, mluv, pusť ji a poslouchej odpověď.",
+  "settings.voice.dictation.auto_send.label": "Odeslat po diktování",
   "settings.voice.dictation.elapsed": "{{seconds}} s",
   "settings.voice.dictation.phase.failed": "Přepis se nezdařil",
   "settings.voice.dictation.phase.recorded": "Připraveno k přepisu",

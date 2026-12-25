@@ -7710,6 +7710,8 @@
   "settings.voice.auto_read.text_limit": "A leitura automática parou porque o texto ou o conteúdo pendente excedeu o limite. A geração da conversa continua.",
   "settings.voice.automatic": "Automático",
   "settings.voice.description": "Configure a entrada de microfone, o reconhecimento de voz e a reprodução de voz.",
+  "settings.voice.dictation.auto_send.description": "No chat, a mensagem é enviada assim que o ditado termina. Com a leitura automática ativa, torna-se uma conversa por voz: mantenha a tecla, fale, solte e ouça a resposta.",
+  "settings.voice.dictation.auto_send.label": "Enviar após ditar",
   "settings.voice.dictation.elapsed": "{{seconds}} s",
   "settings.voice.dictation.phase.failed": "A transcrição falhou",
   "settings.voice.dictation.phase.recorded": "Pronto para transcrever",
