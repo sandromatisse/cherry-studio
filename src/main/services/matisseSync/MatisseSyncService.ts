@@ -17,6 +17,7 @@ import { DriveAppDataClient, runSync, type SyncRecord, type SyncReport } from '.
 import { DesktopConfigStore } from './desktopConfigStore'
 import { DesktopSyncStore } from './desktopSyncStore'
 import { GoogleAuth, type GoogleTokens, SignInRequiredError } from './googleAuth'
+import { ensureMatisseTools } from './matisseTools'
 import {
   addProfile,
   findProfileByEmail,
@@ -95,7 +96,10 @@ export class MatisseSyncService extends BaseService {
       lastReport: this.persisted.lastReport
     }
     this.registerInterval(() => this.syncInBackground(), PERIODIC_MS)
-    const first = setTimeout(() => this.syncInBackground(), FIRST_SYNC_DELAY_MS)
+    const first = setTimeout(() => {
+      void ensureMatisseTools()
+      this.syncInBackground()
+    }, FIRST_SYNC_DELAY_MS)
     this.registerDisposable(() => clearTimeout(first))
   }
 
@@ -281,6 +285,8 @@ export class MatisseSyncService extends BaseService {
         const result = await runConfigSync({ drive, store: new DesktopConfigStore(), state: config, origin: 'windows' })
         this.persisted.config = config
         if (result.applied || result.removed || result.uploaded) logger.info('Settings synced', { ...result })
+        // Keys that just arrived can make the secretary agent creatable on a new PC.
+        await ensureMatisseTools()
       } catch (error) {
         if (abort.signal.aborted || error instanceof SignInRequiredError) throw error
         logger.warn('Settings sync failed', error as Error)
