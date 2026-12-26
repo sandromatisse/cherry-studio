@@ -13,3 +13,11 @@ export const MATISSE_ANDROID_DOWNLOAD_URL = 'https://github.com/sandromatisse/ch
 export function isCherryAccountProvider(providerId: string): boolean {
   return isManagedCherryProviderId(providerId) || providerId.startsWith('cherryai')
 }
+
+/** Providers that Matisse Studio leaves out of its lists: Cherry's own services, including CherryIN. */
+export function isCherryServiceProvider(providerId: string): boolean {
+  return IS_MATISSE_BUILD && (isCherryAccountProvider(providerId) || providerId === 'cherryin')
+}
+
+/** The app's name where the renderer writes it into files and notes it exports. */
+export const APP_NAME = IS_MATISSE_BUILD ? 'Matisse Studio' : 'Cherry Studio'

@@ -20,11 +20,12 @@ import {
 } from '@renderer/components/SettingsPrimitives'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 
 const BUILTIN_SOURCES = [
   {
     id: 'curated',
-    title: 'Cherry Studio Curated',
+    title: IS_MATISSE_BUILD ? 'Matisse Studio' : 'Cherry Studio Curated',
     descriptionKey: 'extensions.sources.builtin_curated_desc',
     to: '/app/marketplace' as const
   },

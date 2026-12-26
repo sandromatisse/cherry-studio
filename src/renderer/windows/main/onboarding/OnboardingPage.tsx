@@ -400,7 +400,7 @@ export default function OnboardingPage() {
             {step === 'welcome' && (
               <div className="flex h-full w-full items-center justify-center px-6 pb-20">
                 <div className="flex w-full max-w-[420px] flex-col items-center">
-                  <img src={AppLogo} alt="Cherry Studio" className="size-16 rounded-xl" />
+                  <img src={AppLogo} alt="" className="size-16 rounded-xl" />
                   <div className="mt-5 flex flex-col gap-2 text-center">
                     <h1 className="m-0 text-2xl font-semibold text-foreground">{t('onboarding.welcome.title')}</h1>
                     <p className="m-0 text-sm text-muted-foreground">{t('onboarding.welcome.subtitle')}</p>
@@ -538,7 +538,8 @@ export default function OnboardingPage() {
             )}
           </div>
 
-          {step === 'welcome' && (
+          {/* Matisse Studio sends nothing to Cherry, so there is no Cherry privacy policy to accept. */}
+          {cherrySignIn && step === 'welcome' && (
             <div className="nodrag flex shrink-0 justify-center px-6 py-3">
               <ControlRow
                 as="div"

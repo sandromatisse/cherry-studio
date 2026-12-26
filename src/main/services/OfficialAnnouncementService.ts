@@ -4,6 +4,7 @@ import * as z from 'zod'
 import { application } from '@application'
 import { loggerService } from '@logger'
 import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import { IS_MATISSE_MAIN_BUILD } from '@main/utils/matisseBuild'
 import { getClientId } from '@main/utils/systemInfo'
 import { announcementPlainText } from '@shared/utils/announcementMarkdown'
 
@@ -69,6 +70,8 @@ export class OfficialAnnouncementService extends BaseService {
 
   private configure(delayMs = 5000): void {
     this.cancel()
+    // Matisse Studio does not show Cherry's announcements.
+    if (IS_MATISSE_MAIN_BUILD) return
     if (!this.ready || !application.get('PreferenceService').get('app.notification.center.official.enabled')) return
     this.hasChecked = false
     this.controller = new AbortController()

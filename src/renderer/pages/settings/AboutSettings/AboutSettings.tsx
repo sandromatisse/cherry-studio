@@ -48,6 +48,7 @@ import i18n from '@renderer/i18n/resolver'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { openExternalWebsite } from '@renderer/services/website'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 import { cn } from '@renderer/utils/style'
 import { UpgradeChannel } from '@shared/data/preference/preferenceTypes'
 import { DOCTOR_OPEN_QUERY_PARAM, type DoctorPanel } from '@shared/utils/doctor'
@@ -55,6 +56,12 @@ import { DOCTOR_OPEN_QUERY_PARAM, type DoctorPanel } from '@shared/utils/doctor'
 import { settingsFlatDividerClassName, settingsFlatGroupClassName } from '../settingsStyles'
 
 const APP_LOGO_SIZE = 64
+
+// Matisse Studio points About at its own repository and the GruppoUno site instead of Cherry's pages.
+const APP_NAME = IS_MATISSE_BUILD ? 'Matisse Studio' : 'Cherry Studio'
+const APP_REPOSITORY = IS_MATISSE_BUILD
+  ? 'https://github.com/sandromatisse/cherry-studio'
+  : 'https://github.com/CherryHQ/cherry-studio'
 
 const AboutSettings: FC = () => {
   const [autoCheckUpdate, setAutoCheckUpdate] = usePreference('app.dist.auto_update.enabled')
@@ -205,7 +212,7 @@ const AboutSettings: FC = () => {
                 variant="ghost"
                 size="icon"
                 aria-label={t('settings.about.repository')}
-                onClick={() => onOpenWebsite('https://github.com/CherryHQ/cherry-studio')}
+                onClick={() => onOpenWebsite(APP_REPOSITORY)}
                 className="size-auto rounded-full p-0">
                 <LogoAvatar logo={AppLogo} size={APP_LOGO_SIZE} shape="circle" alt="" />
               </Button>
@@ -227,13 +234,13 @@ const AboutSettings: FC = () => {
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2">
-                <span className="text-lg leading-6 font-semibold text-foreground">Cherry Studio</span>
+                <span className="text-lg leading-6 font-semibold text-foreground">{APP_NAME}</span>
                 {version && (
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-label={`${t('settings.about.releases.title')} · v${version}`}
-                    onClick={() => onOpenWebsite('https://github.com/CherryHQ/cherry-studio/releases')}
+                    onClick={() => onOpenWebsite(`${APP_REPOSITORY}/releases`)}
                     className="min-h-8 px-1">
                     <Badge className="rounded-md bg-muted px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                       v{version}
@@ -302,20 +309,22 @@ const AboutSettings: FC = () => {
                 />
               </SettingRow>
               <SettingDivider className={settingsFlatDividerClassName} />
-              <SettingRow>
-                <SettingRowTitle>
-                  {t('settings.general.test_plan.title')}
-                  <HelpTooltip content={t('settings.general.test_plan.tooltip')} placement="right" />
-                </SettingRowTitle>
-                <Switch
-                  className="ml-auto shrink-0"
-                  aria-label={t('settings.general.test_plan.title')}
-                  checked={testPlan}
-                  onCheckedChange={handleSetTestPlan}
-                />
-              </SettingRow>
-              <SettingDivider className={settingsFlatDividerClassName} />
-              {testPlan && (
+              {!IS_MATISSE_BUILD && (
+                <SettingRow>
+                  <SettingRowTitle>
+                    {t('settings.general.test_plan.title')}
+                    <HelpTooltip content={t('settings.general.test_plan.tooltip')} placement="right" />
+                  </SettingRowTitle>
+                  <Switch
+                    className="ml-auto shrink-0"
+                    aria-label={t('settings.general.test_plan.title')}
+                    checked={testPlan}
+                    onCheckedChange={handleSetTestPlan}
+                  />
+                </SettingRow>
+              )}
+              {!IS_MATISSE_BUILD && <SettingDivider className={settingsFlatDividerClassName} />}
+              {!IS_MATISSE_BUILD && testPlan && (
                 <>
                   <SettingRow>
                     <SettingRowTitle>{updateChannelLabel}</SettingRowTitle>
@@ -348,31 +357,53 @@ const AboutSettings: FC = () => {
           {t('common.help')}
         </SettingTitle>
         <SettingDivider className={settingsFlatDividerClassName} />
-        <AboutLinkRow icon={Rss} title={t('settings.about.releases.title')} onAction={showReleases} internal />
-        <AboutLinkRow icon={BookOpen} title={t('docs.title')} onAction={onOpenDocs} />
-        <AboutLinkRow
-          icon={Globe}
-          title={t('settings.about.website.title')}
-          onAction={() =>
-            onOpenWebsite(i18n.language.startsWith('zh') ? 'https://cherryai.com.cn' : 'https://cherryai.com')
-          }
-        />
-        <AboutLinkRow
-          icon={Github}
-          title={t('settings.about.repository.title')}
-          onAction={() => onOpenWebsite('https://github.com/CherryHQ/cherry-studio')}
-        />
-        <AboutLinkRow icon={Building2} title={t('settings.about.enterprise.title')} onAction={showEnterprise} />
-        <AboutLinkRow icon={Scale} title={t('settings.about.editions.title')} onAction={showEditionsComparison} />
-        <AboutActionRow
-          icon={MessageSquareText}
-          title={t('settings.about.feedback.title')}
-          actionLabel={t('settings.about.feedback.button')}
-          onAction={() => setFeedbackOpen(true)}
-        />
+        {IS_MATISSE_BUILD ? (
+          <>
+            <AboutLinkRow
+              icon={Rss}
+              title={t('settings.about.releases.title')}
+              onAction={() => onOpenWebsite(`${APP_REPOSITORY}/releases`)}
+            />
+            <AboutLinkRow
+              icon={Globe}
+              title={t('settings.about.website.title')}
+              onAction={() => onOpenWebsite('https://www.gruppouno.it')}
+            />
+            <AboutLinkRow
+              icon={Github}
+              title={t('settings.about.repository.title')}
+              onAction={() => onOpenWebsite(APP_REPOSITORY)}
+            />
+          </>
+        ) : (
+          <>
+            <AboutLinkRow icon={Rss} title={t('settings.about.releases.title')} onAction={showReleases} internal />
+            <AboutLinkRow icon={BookOpen} title={t('docs.title')} onAction={onOpenDocs} />
+            <AboutLinkRow
+              icon={Globe}
+              title={t('settings.about.website.title')}
+              onAction={() =>
+                onOpenWebsite(i18n.language.startsWith('zh') ? 'https://cherryai.com.cn' : 'https://cherryai.com')
+              }
+            />
+            <AboutLinkRow
+              icon={Github}
+              title={t('settings.about.repository.title')}
+              onAction={() => onOpenWebsite('https://github.com/CherryHQ/cherry-studio')}
+            />
+            <AboutLinkRow icon={Building2} title={t('settings.about.enterprise.title')} onAction={showEnterprise} />
+            <AboutLinkRow icon={Scale} title={t('settings.about.editions.title')} onAction={showEditionsComparison} />
+            <AboutActionRow
+              icon={MessageSquareText}
+              title={t('settings.about.feedback.title')}
+              actionLabel={t('settings.about.feedback.button')}
+              onAction={() => setFeedbackOpen(true)}
+            />
+          </>
+        )}
       </SettingGroup>
 
-      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} settingsLayout />
+      {!IS_MATISSE_BUILD && <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} settingsLayout />}
     </SettingsContentColumn>
   )
 }

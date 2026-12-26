@@ -11,6 +11,7 @@ import { isLinux, isMac, isPortable, isWin } from '@main/core/platform'
 import { getNormalizedExecutablePath } from '@main/core/preboot/userDataLocation'
 import { t } from '@main/i18n'
 import { getApplicationId } from '@main/utils/appEdition'
+import { APP_DISPLAY_NAME } from '@main/utils/matisseBuild'
 import { isRunningWindowsExecutableSigned } from '@main/utils/windowsExecutableSignature'
 
 import icon from '../../../build/tray_icon.png?asset'
@@ -76,7 +77,7 @@ export class TrayService extends BaseService implements Activatable {
       this.tray.setContextMenu(this.contextMenu)
     }
 
-    this.tray.setToolTip('Cherry Studio')
+    this.tray.setToolTip(APP_DISPLAY_NAME)
 
     this.tray.on('right-click', () => {
       if (this.contextMenu) {

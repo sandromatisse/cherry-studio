@@ -21,6 +21,7 @@ import { popup } from '@renderer/services/popup'
 import { toast } from '@renderer/services/toast'
 import type { AppInfo } from '@renderer/types/app'
 import { formatFileSize } from '@renderer/utils/file'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 import { cn } from '@renderer/utils/style'
 import type { CacheCleanupSizeSnapshot } from '@shared/types/cacheCleanupIpc'
 import { LOG_RETENTION_DAYS } from '@shared/types/logger'
@@ -379,23 +380,26 @@ const BasicDataSettings: React.FC = () => {
         </SettingRow>
         <SettingDivider className={settingsFlatDividerClassName} />
       </SettingGroup>
-      <SettingGroup theme={theme} variant="plain" className={settingsFlatGroupClassName}>
-        <SettingTitle role="heading" aria-level={2}>
-          {t('settings.privacy.title')}
-        </SettingTitle>
-        <SettingDivider className={settingsFlatDividerClassName} />
-        <SettingRow id="setting-data-data-privacy-mode" className="scroll-mt-6">
-          <SettingRowTitle>{t('settings.privacy.enable_privacy_mode')}</SettingRowTitle>
-          <Switch
-            className="ml-auto"
-            checked={enableDataCollection}
-            onCheckedChange={(v) => {
-              void setEnableDataCollection(v)
-            }}
-          />
-        </SettingRow>
-        <SettingDivider className={settingsFlatDividerClassName} />
-      </SettingGroup>
+      {/* Matisse Studio sends no usage data, so there is nothing to opt out of. */}
+      {!IS_MATISSE_BUILD && (
+        <SettingGroup theme={theme} variant="plain" className={settingsFlatGroupClassName}>
+          <SettingTitle role="heading" aria-level={2}>
+            {t('settings.privacy.title')}
+          </SettingTitle>
+          <SettingDivider className={settingsFlatDividerClassName} />
+          <SettingRow id="setting-data-data-privacy-mode" className="scroll-mt-6">
+            <SettingRowTitle>{t('settings.privacy.enable_privacy_mode')}</SettingRowTitle>
+            <Switch
+              className="ml-auto"
+              checked={enableDataCollection}
+              onCheckedChange={(v) => {
+                void setEnableDataCollection(v)
+              }}
+            />
+          </SettingRow>
+          <SettingDivider className={settingsFlatDividerClassName} />
+        </SettingGroup>
+      )}
       <SettingGroup theme={theme} variant="plain" className={settingsFlatGroupClassName}>
         <SettingTitle role="heading" aria-level={2}>
           {t('settings.data.data.maintenance')}

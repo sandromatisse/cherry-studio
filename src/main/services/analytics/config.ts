@@ -1,6 +1,7 @@
 import { app } from 'electron'
 
 import { application } from '@application'
+import { IS_MATISSE_MAIN_BUILD } from '@main/utils/matisseBuild'
 import { isDataCollectionConsented } from '@main/utils/privacyConsent'
 
 import { getCommunityConfigs } from '../communityConfig'
@@ -9,6 +10,8 @@ export const experimentHints = async () => (await getCommunityConfigs()).experim
 export const experimentAttributes = () => ({ platform: process.platform, version: app.getVersion() })
 
 export function hasAnalyticsConsent(client?: string) {
+  // Matisse Studio sends no usage data to Cherry's analytics.
+  if (IS_MATISSE_MAIN_BUILD) return false
   const prefs = application.get('PreferenceService')
   return (
     (client === undefined || prefs.get('app.user.id') === client) &&

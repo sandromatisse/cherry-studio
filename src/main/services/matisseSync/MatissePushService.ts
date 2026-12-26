@@ -27,11 +27,18 @@ const sentenceSegmenter = new Intl.Segmenter(undefined, { granularity: 'sentence
  * the phones signed in with the same Google account, through the Matisse alert service.
  */
 @Injectable('MatissePushService')
-@DependsOn(['AgentSessionRuntimeService', 'AiStreamManager', 'MatisseSyncService', 'PowerService'])
+@DependsOn([
+  'AgentSessionRuntimeService',
+  'AiStreamManager',
+  'MatisseSyncService',
+  'PowerService',
+  'RemoteAccessService'
+])
 @ServicePhase(Phase.WhenReady)
 export class MatissePushService extends BaseService {
   private readonly lastApproval = new Map<string, number>()
   private lastResult: PhoneAlertResult | null = null
+  private desktopIdentity: Promise<string | null> | null = null
 
   protected onInit(): void {
     const streams = application.get('AiStreamManager')
@@ -97,13 +104,30 @@ export class MatissePushService extends BaseService {
       : { conversationType: 'assistant', conversationId: topicId }
   }
 
+  // The phone matches this against its paired PCs to open the conversation the alert is about.
+  private pcIdentity(): Promise<string | null> {
+    this.desktopIdentity ??= application
+      .get('RemoteAccessService')
+      .getConnectionEndpoints()
+      .then(({ desktopIdentity }) => desktopIdentity)
+      .catch((error) => {
+        this.desktopIdentity = null
+        logger.warn('Remote identity unavailable for phone alerts', error as Error)
+        return null
+      })
+    return this.desktopIdentity
+  }
+
   private send(alert: PhoneAlert): void {
     const sync = application.get('MatisseSyncService')
-    void sendPhoneAlert(
-      alert,
-      (force) => sync.getGoogleAccessToken(force),
-      (input, init) => net.fetch(input, init)
-    )
+    void this.pcIdentity()
+      .then((desktopIdentity) =>
+        sendPhoneAlert(
+          { ...alert, desktopIdentity },
+          (force) => sync.getGoogleAccessToken(force),
+          (input, init) => net.fetch(input, init)
+        )
+      )
       .then((result) => this.report(result))
       .catch((error) => logger.warn('Phone alert failed', error as Error))
   }

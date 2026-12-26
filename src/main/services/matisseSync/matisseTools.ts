@@ -20,6 +20,7 @@ import { loggerService } from '@logger'
 import { createAgent } from '@main/ai/agents/createAgent'
 import { WORK_HANDOFF_TOOL } from '@main/services/plugins/builtinAgentPlugins'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
+import { BUILTIN_AGENT_ROLE } from '@shared/ai/builtinAgent'
 import { isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import type { UniqueModelId } from '@shared/data/types/model'
 
@@ -45,6 +46,8 @@ export interface MatisseToolsState {
   chatNoteV2?: boolean
   /** Phone remote control was pointed at the Matisse Relay once; later changes are the user's. */
   relayDefaultDone?: boolean
+  /** Cherry's built-in agents were renamed for Matisse and Cherry Support moved to the Recycle Bin. */
+  builtinAgentsDone?: boolean
 }
 
 /** The note as shipped up to 2.2.11014: it sent file and command work to Lavoro by hand. */
@@ -292,6 +295,29 @@ async function leaveCherryDefaultModel(): Promise<void> {
 
 // One writer of the shared state at a time, so a hand-over and the startup pass never create an agent twice.
 let queue: Promise<unknown> = Promise.resolve()
+/** Names Cherry shipped for its built-in agents, in every language it seeded them. */
+const CHERRY_BUILTIN_NAMES: Record<string, { from: readonly string[]; to: string }> = {
+  [BUILTIN_AGENT_ROLE.ASSISTANT]: { from: ['Cherry Assistant', 'Cherry 小助手'], to: 'Assistente Matisse' },
+  [BUILTIN_AGENT_ROLE.DOCTOR]: { from: ['Cherry Doctor', '系统诊断助手'], to: 'Dottore Matisse' }
+}
+
+/**
+ * Cherry's built-in agents keep working under Matisse names; a name the user chose stays. Cherry Support only
+ * sends feedback to Cherry, so it goes to the Recycle Bin with its chats, where the user can still restore it.
+ */
+export function rebrandBuiltinAgents(): void {
+  const db = application.get('DbService').getDb()
+  for (const [role, names] of Object.entries(CHERRY_BUILTIN_NAMES)) {
+    const agent = agentService.findBuiltinAgentByRoleTx(db, role)
+    if (agent && names.from.includes(agent.name)) agentService.updateAgent(agent.id, { name: names.to })
+  }
+  const support = agentService.findBuiltinAgentByRoleTx(db, BUILTIN_AGENT_ROLE.SUPPORT)
+  if (support) {
+    agentService.deleteAgent(support.id, { deleteSessions: true })
+    logger.info('Moved Cherry Support to the Recycle Bin', { agentId: support.id })
+  }
+}
+
 function serial<T>(task: () => Promise<T>): Promise<T> {
   const next = queue.then(task, task)
   queue = next.catch(() => undefined)
@@ -323,6 +349,15 @@ export function ensureMatisseTools(): Promise<void> {
       await ensureDeveloperOnce(state)
     } catch (error) {
       logger.warn('Could not create the developer agent', error as Error)
+    }
+    try {
+      if (!state.builtinAgentsDone) {
+        rebrandBuiltinAgents()
+        state.builtinAgentsDone = true
+        writeState(state)
+      }
+    } catch (error) {
+      logger.warn("Could not rename Cherry's built-in agents", error as Error)
     }
     try {
       if (!state.relayDefaultDone) {

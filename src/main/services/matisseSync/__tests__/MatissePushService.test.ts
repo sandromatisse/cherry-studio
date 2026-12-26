@@ -29,7 +29,8 @@ vi.mock('@application', () => ({
         },
         AgentSessionRuntimeService: { onApprovalRequested: listen((l) => (mocks.agentApproval = l)) },
         PowerService: { getSystemIdleState: () => mocks.idleState },
-        MatisseSyncService: { getGoogleAccessToken: async () => 'token' }
+        MatisseSyncService: { getGoogleAccessToken: async () => 'token' },
+        RemoteAccessService: { getConnectionEndpoints: async () => ({ desktopIdentity: 'pc-1', endpoints: [] }) }
       })[name]
   }
 }))
@@ -62,7 +63,8 @@ describe('MatissePushService', () => {
       title: 'notification.completion.agent',
       body: 'Sessione s1\nAPK creata.',
       conversationType: 'agent',
-      conversationId: 's1'
+      conversationId: 's1',
+      desktopIdentity: 'pc-1'
     })
   })
 

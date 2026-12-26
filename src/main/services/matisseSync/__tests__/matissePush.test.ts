@@ -9,7 +9,8 @@ const alert: PhoneAlert = {
   title: 'Agent task complete',
   body: 'Bench Log\nAPK built and 38 tests passed.',
   conversationType: 'agent',
-  conversationId: 'session-1'
+  conversationId: 'session-1',
+  desktopIdentity: 'pc-identity'
 }
 
 const reply = (status: number, body: unknown) =>
@@ -31,7 +32,7 @@ describe('sendPhoneAlert', () => {
       titolo: 'Agent task complete',
       testo: 'Bench Log\nAPK built and 38 tests passed.',
       gruppo: 'agent:session-1',
-      dati: { tipo: 'completed', conversazione: 'agent', id: 'session-1' }
+      dati: { tipo: 'completed', conversazione: 'agent', id: 'session-1', pc: 'pc-identity' }
     })
   })
 

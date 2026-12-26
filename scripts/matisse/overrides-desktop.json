@@ -1,0 +1,16 @@
+{
+  "it-it": {
+    "settings.doctor.checks.network-endpoint-cloud.title": "Servizio cloud esterno (non usato)",
+    "settings.doctor.checks.network-endpoint-diagnostics.title": "Invio segnalazioni esterno (non usato)",
+    "settings.doctor.checks.provider-cherry-account.title": "Account cloud esterno (non usato)",
+    "settings.doctor.agent.messages.plugin_disabled": "Attiva il Dottore Matisse in Estensioni → Plugin per avviare l’analisi con IA.",
+    "deviceConnections.relay.title": "Collegamento remoto Matisse"
+  },
+  "en-us": {
+    "settings.doctor.checks.network-endpoint-cloud.title": "External cloud service (not used)",
+    "settings.doctor.checks.network-endpoint-diagnostics.title": "External problem reporting (not used)",
+    "settings.doctor.checks.provider-cherry-account.title": "External cloud account (not used)",
+    "settings.doctor.agent.messages.plugin_disabled": "Turn on Matisse Doctor in Extensions → Plugins to start the AI analysis.",
+    "deviceConnections.relay.title": "Matisse remote link"
+  }
+}

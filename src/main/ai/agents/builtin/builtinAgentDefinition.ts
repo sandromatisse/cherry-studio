@@ -5,6 +5,7 @@ import { application } from '@application'
 import { type BuiltinAgentDefaults, parseBuiltinAgentDefaults } from '@data/services/builtinAgentDefaults'
 import { loggerService } from '@logger'
 import { getAppLanguage } from '@main/i18n'
+import { brandBuiltinText } from '@main/utils/matisseBuild'
 import { BUILTIN_AGENT_ROLE, type BuiltinAgentRole } from '@shared/ai/builtinAgent'
 
 const logger = loggerService.withContext('BuiltinAgentDefinition')
@@ -91,9 +92,9 @@ export function loadBuiltinAgentDefinition(
       }
     }
     return {
-      name: resolveLocalizedField(agentConfig.name, language),
+      name: brandBuiltinText(resolveLocalizedField(agentConfig.name, language)),
       type: agentConfig.type,
-      instructions: resolveLocalizedField(agentConfig.instructions, language),
+      instructions: brandBuiltinText(resolveLocalizedField(agentConfig.instructions, language)),
       configuration: agentConfig.configuration,
       skills: agentConfig.skills,
       disabledTools: agentConfig.disabled_tools

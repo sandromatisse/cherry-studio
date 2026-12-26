@@ -6,6 +6,7 @@ import type {
   NetworkFailureKind,
   NetworkLayerResult
 } from '@main/services/network'
+import { IS_MATISSE_MAIN_BUILD } from '@main/utils/matisseBuild'
 import { providerChatBaseUrl } from '@main/utils/providerEndpoint'
 import { isDataApiNotFoundError } from '@shared/data/api/errors'
 import type { DoctorCheckId, DoctorEvidenceItem, DoctorNavigateTarget } from '@shared/types/doctor'
@@ -187,6 +188,9 @@ function endpointCheck<Id extends Extract<DoctorCheckId, `network-endpoint-${str
     id,
     async run(ctx): Promise<DoctorProbeOutcome<Id>> {
       const diagnosis = (await diagnoseAll(ctx))?.find((d) => d.endpointId === endpointId)
+      // Matisse Studio does not use Cherry Cloud or Cherry's diagnostics, so there is nothing to reach.
+      if (!diagnosis && IS_MATISSE_MAIN_BUILD && (endpointId === 'cloud' || endpointId === 'diagnostics'))
+        return { status: 'pass' }
       if (!diagnosis) throw new Error(`Endpoint "${endpointId}" was not probed`)
       return endpointOutcome(diagnosis, '/settings/general')
     },

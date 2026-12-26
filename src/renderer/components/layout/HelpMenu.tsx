@@ -7,6 +7,7 @@ import AppLogo from '@renderer/assets/images/logo.png'
 import { DoctorPopup } from '@renderer/components/doctor'
 import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
 import { useOpenReleaseNotes } from '@renderer/hooks/useOpenReleaseNotes'
+import { IS_MATISSE_BUILD } from '@renderer/utils/matisseBuild'
 
 export function HelpMenu({
   onFeedbackClick,
@@ -48,27 +49,31 @@ export function HelpMenu({
           setOpen(false)
           triggerRef.current?.focus()
         }}>
-        <DropdownMenuItem onSelect={() => runAfterClose(openReleaseNotes, { restoreFocus: true })}>
-          <Sparkles aria-hidden />
-          {t('help.whats_new')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => runAfterClose(openDocs, { restoreFocus: true })}>
-          <BookOpen aria-hidden />
-          {t('help.guide')}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() =>
-            runAfterClose(async () => {
-              await DoctorPopup.show({ initialPanel: 'report' })
-            })
-          }>
-          <FileArchive aria-hidden />
-          {t('settings.about.feedback.diagnostics.title')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => runAfterClose(onFeedbackClick)}>
-          <MessageSquareText aria-hidden />
-          {t('help.feedback')}
-        </DropdownMenuItem>
+        {!IS_MATISSE_BUILD && (
+          <>
+            <DropdownMenuItem onSelect={() => runAfterClose(openReleaseNotes, { restoreFocus: true })}>
+              <Sparkles aria-hidden />
+              {t('help.whats_new')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => runAfterClose(openDocs, { restoreFocus: true })}>
+              <BookOpen aria-hidden />
+              {t('help.guide')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                runAfterClose(async () => {
+                  await DoctorPopup.show({ initialPanel: 'report' })
+                })
+              }>
+              <FileArchive aria-hidden />
+              {t('settings.about.feedback.diagnostics.title')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => runAfterClose(onFeedbackClick)}>
+              <MessageSquareText aria-hidden />
+              {t('help.feedback')}
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuItem
           onSelect={() =>
             runAfterClose(async () => {

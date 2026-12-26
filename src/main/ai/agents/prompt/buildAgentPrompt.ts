@@ -3,6 +3,7 @@ import { resolveAgentCapabilities } from '@main/ai/agents/builtin/builtinAgentCa
 import { loadBuiltinAgentDefinition, provisionBuiltinAgent } from '@main/ai/agents/builtin/BuiltinAgentProvisioner'
 import { getEffectiveAgentLanguage } from '@main/ai/utils/agentLanguage'
 import { builtinMcpGuidanceWithServers } from '@main/services/plugins/builtinAgentPlugins'
+import { brandBuiltinText } from '@main/utils/matisseBuild'
 import { replacePromptVariables } from '@main/utils/prompt'
 import { type AgentPromptOverrides, isEditablePromptSection } from '@shared/ai/agentPromptSections'
 import { CONFIG_TOOL_NAME } from '@shared/ai/builtinTools'
@@ -128,6 +129,8 @@ export async function buildAgentPrompt({
       instructions = MINIMAL_CHERRY_ASSISTANT_INSTRUCTIONS
     }
   }
+  // Built-in agents introduce themselves with the app's own names in Matisse Studio.
+  if (builtinRole) instructions = brandBuiltinText(instructions)
   if (builtinRole) await provisionBuiltinAgent(agentDataPath, builtinRole)
 
   const resolvedInstructions = instructions?.trim()

@@ -8,6 +8,7 @@ import { getAppLanguage, t } from '@main/i18n'
 import { openSettingsInMainWindow } from '@main/services/mainWindowNavigation'
 import type { NativeCommandMenuItem, NativeMenuItem } from '@main/services/menu/adapters/nativeMenuAdapter'
 import { toElectronMenuTemplate } from '@main/services/menu/adapters/nativeMenuAdapter'
+import { IS_MATISSE_MAIN_BUILD } from '@main/utils/matisseBuild'
 import type { PreferenceShortcutType } from '@shared/data/preference/preferenceTypes'
 import type { SupportedPlatform } from '@shared/types/command'
 import {
@@ -78,7 +79,11 @@ export class AppMenuService extends BaseService {
   }
 
   private setupApplicationMenu(focusedWindow = BrowserWindow.getFocusedWindow() ?? undefined): void {
-    const websiteUrl = getAppLanguage().startsWith('zh') ? 'https://cherryai.com.cn' : 'https://cherryai.com'
+    const websiteUrl = IS_MATISSE_MAIN_BUILD
+      ? 'https://www.gruppouno.it'
+      : getAppLanguage().startsWith('zh')
+        ? 'https://cherryai.com.cn'
+        : 'https://cherryai.com'
     // WindowManager keys its registry by managed UUID, not Electron's numeric window ID.
     const windowManager = application.get('WindowManager')
     const focusedType = focusedWindow

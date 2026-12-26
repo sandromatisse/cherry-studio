@@ -13,5 +13,7 @@ declare global {
     readonly MAIN_VITE_CHERRY_CLOUD_REGION_ORIGINS?: string
     /** Matisse Studio: Google desktop OAuth client secret (not confidential for installed apps). */
     readonly MAIN_VITE_GOOGLE_CLIENT_SECRET?: string
+    /** Matisse Studio build: no traffic to Cherry's servers. */
+    readonly MAIN_VITE_MATISSE_BUILD?: string
   }
 }

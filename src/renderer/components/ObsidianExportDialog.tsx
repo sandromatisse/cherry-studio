@@ -37,6 +37,7 @@ import {
 import { toast } from '@renderer/services/toast'
 import type { ExportableMessage } from '@renderer/types/messageExport'
 import type { Topic } from '@renderer/types/topic'
+import { APP_NAME } from '@renderer/utils/matisseBuild'
 import {
   findPreferredObsidianVault,
   getObsidianVaultOptions,
@@ -211,7 +212,7 @@ const PopupContainer: React.FC<PopupContainerProps> = ({
   const [properties, setProperties] = useState({
     tags: obsidianTags || '',
     createdAt: new Date().toISOString().split('T')[0],
-    source: 'Cherry Studio'
+    source: APP_NAME
   })
   const [newNote, setNewNote] = useState<NoteDraft>({ title, processingMethod })
   const [selection, setSelection] = useState<{ entry: FileInfo; note?: NoteDraft }>()

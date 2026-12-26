@@ -14,6 +14,7 @@ import { prepareAntigravityLaunch } from '@main/services/localRuntime'
 import { installCliSkill, reconcileCliSkill, reconcileCliSkills } from '@main/services/plugins/codeMateSkills'
 import { appendBundledGitPathTail, mergeBinaryExecutionEnv } from '@main/utils/binaryEnv'
 import { findAllCommandsInEnv } from '@main/utils/commandResolver'
+import { APP_DISPLAY_NAME } from '@main/utils/matisseBuild'
 import { removeEnvProxy } from '@main/utils/processRunner'
 import { getRawShellEnv, getShellEnv } from '@main/utils/shellEnv'
 import type { CliConfigTarget } from '@shared/cliConfig'
@@ -783,9 +784,9 @@ export class CodeCliService extends BaseService {
         const batContent = [
           '@echo off',
           'chcp 65001 >nul 2>&1', // Switch to UTF-8 code page for international path support
-          `title ${cliTool} - Cherry Studio`,
+          `title ${cliTool} - ${APP_DISPLAY_NAME}`,
           'echo ================================================',
-          'echo Cherry Studio CLI Tool Launcher',
+          `echo ${APP_DISPLAY_NAME} CLI Tool Launcher`,
           `echo Tool: ${cliTool}`,
           `echo Time: ${new Date().toLocaleString()}`,
           'echo ================================================',

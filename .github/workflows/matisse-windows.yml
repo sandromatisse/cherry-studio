@@ -38,7 +38,7 @@ jobs:
         run: pnpm install
 
       - name: Nome Matisse Studio nei testi
-        run: node scripts/matisse/rebrand.mjs src/renderer/i18n/locales src/main/i18n/locales
+        run: node scripts/matisse/rebrand.mjs --solo-cherry --nomi-agenti --overrides scripts/matisse/overrides-desktop.json src/renderer/i18n/locales src/main/i18n/locales
 
       - name: Calcola la versione
         id: v
@@ -55,6 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ steps.v.outputs.ver }}
           RENDERER_VITE_MATISSE_BUILD: 'true'
+          MAIN_VITE_MATISSE_BUILD: 'true'
           MAIN_VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET_WINDOWS }}
         run: |
           pnpm run build

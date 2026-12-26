@@ -1,6 +1,7 @@
 import { app } from 'electron'
 
 import { parseBuiltinAgentDefaults } from '@data/services/builtinAgentDefaults'
+import { brandBuiltinText } from '@main/utils/matisseBuild'
 import { BUILTIN_AGENT_ROLE } from '@shared/ai/builtinAgent'
 
 import assistantDefinition from '../../../../../resources/builtin-agents/cherry-assistant/agent.json'
@@ -32,5 +33,5 @@ export function loadBuiltinAgentSeedDefaults(role: keyof typeof seedDefinitions,
     configuration: unknown
     disabled_tools?: string[]
   } = seedDefinitions[role]
-  return parseBuiltinAgentDefaults(role, { name: name[locale], type, configuration, disabledTools })
+  return parseBuiltinAgentDefaults(role, { name: brandBuiltinText(name[locale]), type, configuration, disabledTools })
 }

@@ -6,6 +6,8 @@ export interface PhoneAlert {
   kind: 'completed' | 'failed' | 'approval'
   conversationType: 'assistant' | 'agent'
   conversationId: string
+  /** This PC's remote-access identity, so the phone opens the conversation on the right paired PC. */
+  desktopIdentity?: string | null
 }
 
 export type PhoneAlertResult = 'sent' | 'no-phones' | 'not-active' | 'signed-out' | 'failed'
@@ -25,7 +27,12 @@ export async function sendPhoneAlert(
     titolo: alert.title,
     testo: alert.body,
     gruppo: `${alert.conversationType}:${alert.conversationId}`,
-    dati: { tipo: alert.kind, conversazione: alert.conversationType, id: alert.conversationId }
+    dati: {
+      tipo: alert.kind,
+      conversazione: alert.conversationType,
+      id: alert.conversationId,
+      ...(alert.desktopIdentity ? { pc: alert.desktopIdentity } : {})
+    }
   })
   for (const forceRefresh of [false, true]) {
     const token = await getToken(forceRefresh)

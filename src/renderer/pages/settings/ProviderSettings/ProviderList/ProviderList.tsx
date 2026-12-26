@@ -13,6 +13,7 @@ import {
   matchKeywordsInProvider
 } from '@renderer/pages/settings/ProviderSettings/utils/providerDisplay'
 import { toast } from '@renderer/services/toast'
+import { isCherryServiceProvider } from '@renderer/utils/matisseBuild'
 import { isProviderSettingsListVisibleProvider, orderProvidersByStatus } from '@renderer/utils/providerSettings'
 import { LOCAL_LLM_PROVIDER_ID } from '@shared/data/presets/localLlm'
 import type { Provider } from '@shared/data/types/provider'
@@ -141,6 +142,9 @@ export default function ProviderList({
     const keywords = searchText.toLowerCase().split(/\s+/).filter(Boolean)
     const matched = providers.filter((provider) => {
       if (!isProviderSettingsListVisibleProvider(provider, hasInstalledLocalModels)) {
+        return false
+      }
+      if (isCherryServiceProvider(provider.id)) {
         return false
       }
       if (provider.id === 'ovms' && !isOvmsSupported) {
